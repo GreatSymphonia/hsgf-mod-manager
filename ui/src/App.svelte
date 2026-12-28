@@ -37,25 +37,29 @@
     busy = true;
     error = null;
     result = null;
+    steps = [];
     lines = [];
     const args = ["build", iso, "--name", name, "--jobs", String(jobs), "--json"];
     if (workdir) args.push("--workdir", workdir);
     try {
-      await invoke("run_hsgf", { args, onEvent: (line) => pushLine(line) });
+      await invoke("run_hsgf", {
+        args,
+        onEvent: (line) => {
+          pushLine(line);
+          let event;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            return; // not a JSON event line
+          }
+          if (event && event.type !== undefined) applyEvent(event);
+        },
+      });
     } catch (err) {
       pushLine(String(err));
+      error = String(err);
     } finally {
       busy = false;
-      const events = lines
-        .map((line) => {
-          try {
-            return JSON.parse(line);
-          } catch {
-            return null;
-          }
-        })
-        .filter((event) => event && event.type !== undefined);
-      events.forEach(applyEvent);
     }
   }
 
