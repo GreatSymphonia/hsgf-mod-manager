@@ -27,3 +27,16 @@ git submodule update --init --recursive
 ```
 
 Never place the ISO or extracted game files in the repository tree; use a separate work folder.
+
+## Building the desktop UI
+
+The UI lives under `ui/` and is a Tauri 2 + Svelte app that drives the `hsgf` CLI. Inside the Nix development shell (which provides Node.js, cargo, and the GTK/WebKit libraries):
+
+```bash
+cd ui
+npm install
+npm run tauri dev      # development
+npm run tauri build    # production bundle
+```
+
+The UI locates the CLI from `PATH` (or `HSGF_CLI`), so make sure the `hsgf` command is on your `PATH`.

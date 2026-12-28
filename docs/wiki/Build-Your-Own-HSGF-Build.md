@@ -1,22 +1,62 @@
 # Build Your Own HSGF Build
 
-> Status: the NixOS build backend is not yet implemented end to end. The ISO staging commands below are implemented; the PS2Recomp conversion and compilation step is being integrated.
+The build backend is implemented by `hsgf build`. It prepares the pinned sources, converts the disc, compiles the runtime and the game, and writes a launch recipe.
 
-## 1. Check and extract your ISO
+## Quick start
 
 ```bash
-hsgf iso inspect "/path/to/Hot Shots Golf Fore! (USA).iso"
-hsgf iso extract "/path/to/Hot Shots Golf Fore! (USA).iso" /path/to/work/base-disc
+hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" --name hsgf --jobs 4
 ```
 
-The tool verifies ISO9660 records and refuses non-regular paths. It never writes to the source ISO.
+Requirements:
 
-## 2. Apply patches before conversion
+- Start the Nix development shell (`nix develop`) so `git`, `cmake`, `ninja`, and the C++ toolchain are available.
+- The first run clones SDL, raylib, and paraLLEl-GS, so it needs network access.
+- A full build is long; expect it to take a while on the first run.
 
-Put your ordered `.hsgf` packages into a TOML profile and apply them to produce a separate patched ISO. See [Apply a patch package](Apply-a-Patch-Package.md).
+## What the command does
 
-## 3. Convert and compile
+1. Locates the `hsgf-decomp` checkout (the `third_party/hsgf-decomp` submodule by default, or `--decomp`).
+2. Extracts your ISO into the decomp `work/iso` area, read-only with respect to the image.
+3. Prepares pinned dependencies under `work/build/<name>/deps`: PS2Recomp at the pinned revision (plus the runtime patch), SDL, raylib (plus the host-port patch), and paraLLEl-GS (plus the renderer patch).
+4. Builds the runtime (`ps2_recomp`, `ps2_runtime`, and ImGui targets).
+5. Converts the disc code and VU programs to C++.
+6. Compiles the game ELF.
+7. Writes `run.env` (the launch recipe) and `build-info.json` (a machine-readable record).
 
-Use the pinned build steps in `third_party/hsgf-decomp/tools/recomp/README.md` with the patched extraction as the source tree. Regenerate converted C++, VU programs, and the final executable after applying patches to program files. Keep generated outputs under a local work directory; do not commit them.
+Each step is idempotent: a marker records its inputs, and an unchanged step is skipped. Use `--force <step>` to redo a single step.
 
-The build requires the upstream runtime patch in `third_party/hsgf-decomp/tools/recomp/runtime.patch`, the raylib patch in `third_party/hsgf-decomp/tools/recomp/raylib.patch`, SDL, raylib, and paraLLEl-GS. Their revisions and CMake flags are listed in that README. `third_party/PS2Recomp` is pinned to `d21b8ac` and is kept unmodified; apply patches in a working copy.
+## Options
+
+```text
+hsgf build ISO [OPTIONS]
+  --package <file>     .hsgf package to apply (in order) before building
+  --name <name>        Build name; also the workdir subdirectory (default hsgf)
+  --workdir <path>     Build workspace root (default work/build)
+  --jobs, -j <n>       Parallel compile jobs (default 4)
+  --decomp <dir>       Explicit hsgf-decomp checkout
+  --ps2recomp-source   Local PS2Recomp checkout to clone from (default: submodule, else GitHub)
+  --list               Show the plan and marker status without building
+  --force <step>       Re-run a step even if its marker is up to date
+  --json               Emit machine-readable progress lines on stdout
+```
+
+## Build with patches applied
+
+```bash
+hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" \
+  --package /path/to/example.hsgf \
+  --name hsgf
+```
+
+Packages are applied in the order given, each to the previous result, producing a separate patched ISO that the build then uses. The original ISO is never modified.
+
+## Launching the result
+
+Run the game from the extracted disc directory using the generated recipe:
+
+```bash
+source work/build/hsgf/run.env
+```
+
+On NixOS, also export `LD_LIBRARY_PATH=/run/current-system/sw/lib` when launching from a plain shell so the Vulkan loader is found.

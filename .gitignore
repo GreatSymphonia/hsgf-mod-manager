@@ -5,6 +5,7 @@ __pycache__/
 node_modules/
 ui/dist/
 ui/src-tauri/target/
+ui/src-tauri/gen/
 dist/
 build/
 work/

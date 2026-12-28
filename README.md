@@ -6,11 +6,12 @@ Desktop and command-line tooling for building a personal Hot Shots Golf Fore! re
 
 ## Current scope
 
-- Python CLI: `hsgf`.
-- Desktop UI: Tauri 2 + Svelte; it calls the CLI rather than duplicating patch logic.
+- Python CLI: `hsgf` with `iso`, `package`, `patch`, and `build` subcommands.
+- Build backend: `hsgf build` prepares the pinned PS2Recomp, SDL, raylib, and paraLLEl-GS checkouts, runs the conversion pipeline, compiles the runtime and the game, and writes a launch recipe. Steps are idempotent through input-bound markers, and `--json` streams progress for machines or UIs.
+- Desktop UI: Tauri 2 + Svelte under `ui/`; it calls the CLI rather than duplicating patch logic.
 - Patch transport: Git-compatible `git diff --binary --full-index` patches inside a ZIP `.hsgf` archive.
 - Build environment: pinned Nix flake, Linux/NixOS first. Windows and macOS are later targets.
-- Profiles: TOML.
+- Profiles: TOML (planned).
 
 ## Development
 
@@ -21,14 +22,30 @@ uv run hsgf --help
 uv run pytest
 ```
 
-## User workflow (planned)
+## Build a personal copy
+
+```bash
+hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" --name hsgf --jobs 4
+```
+
+The command locates the `third_party/hsgf-decomp` checkout, extracts the disc, prepares the pinned dependencies under `work/build/<name>`, converts the code, builds the runtime and the game, and writes `run.env` plus `build-info.json`. Re-running is idempotent: up-to-date steps are skipped. Use `--list` to preview the plan, `--force <step>` to redo one step, and `--json` for machine-readable progress. To build with patches applied first:
+
+```bash
+hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" \
+  --package /path/to/example.hsgf \
+  --name hsgf
+```
+
+The first run clones SDL, raylib, and paraLLEl-GS, so it needs network access. A full build is long; keep the Nix development shell active so `git`, `cmake`, `ninja`, and the C++ toolchain are available.
+
+## User workflow
 
 1. Select a supported USA ISO and an output folder.
-2. Validate it and create a private build workspace.
+2. Validate it (`hsgf iso inspect`) and create a private build workspace.
 3. Add one or more `.hsgf` packages in an ordered TOML profile.
-4. Apply patches to a staged extraction, validate the result, and build a separate patched ISO.
-5. Run the pinned PS2Recomp build from that patched source and keep the generated executable and data local.
-6. To author a patch, select the files changed from the base tree, choose an operation, enter package metadata, and export `.hsgf`.
+4. Apply patches to a staged extraction, validate the result, and build a separate patched ISO (`hsgf patch apply-iso`).
+5. Run the pinned PS2Recomp build from that patched source and keep the generated executable and data local (`hsgf build`).
+6. To author a patch, select the files changed from the base tree, choose an operation, enter package metadata, and export `.hsgf` (`hsgf package create`).
 
 See the [GitHub Wiki](https://github.com/GreatSymphonia/hsgf-mod-manager/wiki) for the user guide and the [experimental format notes](DOCS_FORMAT_V1.md).
 

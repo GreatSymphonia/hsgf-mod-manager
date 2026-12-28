@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import shutil
 from pathlib import Path
 from typing import Annotated
@@ -9,6 +11,15 @@ from typing import Annotated
 import typer
 
 from . import __version__
+from .build import (
+    BuildConfig,
+    BuildError,
+    build_list,
+    chain_packages,
+    find_decomp,
+    plan,
+    run_build,
+)
 from .iso9660 import IsoError, extract_iso, inspect_iso
 from .iso_writer import IsoPatchError, apply_package_to_iso
 from .package import PackageError, apply_package_to_tree, create_package, validate_package
@@ -167,6 +178,100 @@ def patch_apply_iso(
     except (OSError, IsoError, IsoPatchError, PackageError) as exc:
         _fail(str(exc))
     typer.echo(f"Created patched ISO copy: {result}")
+
+
+@app.command("build")
+def build(
+    iso: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Base ISO to build from")],
+    packages: Annotated[
+        list[Path] | None,
+        typer.Option("--package", exists=True, dir_okay=False, help=".hsgf package to apply in order before the build"),
+    ] = None,
+    workdir: Annotated[Path, typer.Option("--workdir", help="Build workspace root (default work/build)")]= Path("work/build"),
+    name: Annotated[str, typer.Option("--name", help="Build name; also the subdirectory")]= "hsgf",
+    jobs: Annotated[int, typer.Option("--jobs", "-j", min=1)]= 4,
+    decomp: Annotated[Path | None, typer.Option("--decomp", file_okay=False)]= None,
+    ps2recomp_source: Annotated[
+        Path | None,
+        typer.Option("--ps2recomp-source", file_okay=False, help="Local PS2Recomp checkout to clone from (default: third_party submodule if present, else GitHub)"),
+    ] = None,
+    list_only: Annotated[bool, typer.Option("--list", help="Show the plan and marker status without building")]= False,
+    force: Annotated[
+        list[str] | None,
+        typer.Option("--force", help="Re-run a step even if its marker is up to date"),
+    ] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Emit machine-readable progress lines on stdout")]= False,
+) -> None:
+    """Build a personal HSGF recompilation from an ISO, applying packages first."""
+    packages = packages or []
+
+    def human(message: str) -> None:
+        if not json_out:
+            typer.echo(message)
+
+    try:
+        decomp_dir = find_decomp(decomp)
+        build_root = workdir.resolve() / name
+        source = ps2recomp_source
+        if source is None:
+            candidate = decomp_dir.parent.parent / "third_party" / "PS2Recomp"
+            if candidate.is_dir() and (candidate / "CMakeLists.txt").is_file():
+                source = candidate
+        config = BuildConfig(
+            iso=iso.resolve(),
+            decomp=decomp_dir,
+            workdir=build_root,
+            name=name,
+            jobs=jobs,
+            ps2recomp_source=source,
+            packages=tuple(packages),
+        )
+        if list_only:
+            typer.echo(build_list(config))
+            return
+        chained = chain_packages(config.iso, packages, build_root / "patched") if packages else None
+        if chained is not None:
+            config = dataclasses.replace(config, iso=chained.iso, packages=tuple(packages))
+            human(f"Patched ISO ready: {chained.iso}")
+        if json_out:
+            build_root.mkdir(parents=True, exist_ok=True)
+            child_log = config.log_path.open("a")
+
+            def log(message: str) -> None:
+                child_log.write(message + "\n")
+                child_log.flush()
+        else:
+            child_log = None
+
+            def log(message: str) -> None:
+                typer.echo(message)
+        try:
+            if json_out:
+                typer.echo(json.dumps({"type": "build-start", "name": name, "iso": str(config.iso),
+                                       "workdir": str(config.workdir), "steps": [s.id for s in plan(config)]}))
+            run_build(
+                config,
+                log=log,
+                child_log=child_log,
+                force=set(force) if force else None,
+                on_step=(lambda step_id, status: typer.echo(json.dumps(
+                    {"type": "step", "step": step_id, "status": status}
+                ))) if json_out else None,
+            )
+        finally:
+            if child_log is not None:
+                child_log.close()
+    except (BuildError, IsoError, PackageError, OSError) as exc:
+        if json_out:
+            typer.echo(json.dumps({"type": "build-error", "message": str(exc)}))
+        _fail(str(exc))
+    if json_out:
+        typer.echo(json.dumps({"type": "build-done", "name": name, "game": str(config.game),
+                               "disc": str(config.disc), "recipe": str(config.workdir / "run.env")}))
+    human("")
+    human(f"Build finished: {config.game}")
+    human(f"Launch with: {config.workdir / 'run.env'} (source it or read the command)")
+    human(f"Full log   : {config.log_path}")
 
 
 if __name__ == "__main__":

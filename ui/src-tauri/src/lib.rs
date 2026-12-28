@@ -1,0 +1,71 @@
+use std::process::Stdio;
+
+use tauri::ipc::Channel;
+use tokio::io::AsyncBufReadExt;
+use tokio::process::Command;
+
+fn cli_path() -> String {
+    std::env::var("HSGF_CLI").unwrap_or_else(|_| "hsgf".to_string())
+}
+
+#[tauri::command]
+async fn run_hsgf(args: Vec<String>, on_event: Channel<String>) -> Result<String, String> {
+    let cli = cli_path();
+    let mut child = Command::new(&cli)
+        .args(&args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("could not start {cli}: {e}"))?;
+
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "no stdout handle".to_string())?;
+    let mut stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| "no stderr handle".to_string())?;
+
+    let stdout_task = tokio::spawn(async move {
+        let mut lines = String::new();
+        let mut reader = tokio::io::BufReader::new(stdout).lines();
+        while let Ok(Some(line)) = reader.next_line().await {
+            let _ = on_event.send(line.clone());
+            lines.push_str(&line);
+            lines.push('\n');
+        }
+        lines
+    });
+
+    let stderr_task = tokio::spawn(async move {
+        let mut buf = Vec::new();
+        let _ = tokio::io::copy(&mut stderr, &mut buf).await;
+        String::from_utf8_lossy(&buf).into_owned()
+    });
+
+    let status = child
+        .wait()
+        .await
+        .map_err(|e| format!("wait failed: {e}"))?;
+    let _stdout = stdout_task.await;
+    let stderr_text = stderr_task.await.unwrap_or_default();
+
+    if status.success() {
+        Ok("ok".into())
+    } else {
+        let code = status.code().unwrap_or(-1);
+        Err(format!(
+            "hsgf exited with code {code}: {}",
+            stderr_text.trim()
+        ))
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![run_hsgf])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

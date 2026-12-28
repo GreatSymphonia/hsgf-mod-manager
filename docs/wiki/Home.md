@@ -9,7 +9,8 @@ This desktop and command-line tool helps you create a personal Hot Shots Golf Fo
 - Inspect and extract your own ISO into a staging tree.
 - Validate and apply `.hsgf` packages to a **separate patched ISO copy**; the original image is never modified.
 - Create `.hsgf` packages by selecting the files you changed between a base and modified extraction.
-- Use the desktop UI (planned) or the `hsgf` CLI directly.
+- Build a personal recompilation from an ISO (optionally with patches applied first) via `hsgf build`.
+- Use the desktop UI or the `hsgf` CLI directly.
 
 ## Start here
 
