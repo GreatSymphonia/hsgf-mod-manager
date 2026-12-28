@@ -1,0 +1,774 @@
+address,file_offset,section,size,name,status,confidence,signature,callers,callees,patterns,evidence_id,notes,updated
+0x100008,,SCUS_974.01,,crt_start,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"ELF entry point; clears memory, sets up the main thread and heap, calls the program",2026-12-23
+0x5834A0,,GAME.BIN,,simulate_shot,named,inferred,,,,,tools/xb-tools/game_names.txt,Shot simulation entry from toolkit code analysis,2026-11-29
+0x584160,,GAME.BIN,,launch_params,named,inferred,,,,,tools/xb-tools/game_names.txt,Launch parameter handling,2026-11-29
+0x581960,,GAME.BIN,,impact_factor,named,inferred,,,,,tools/xb-tools/game_names.txt,Impact factor calculation,2026-11-29
+0x581FE0,,GAME.BIN,,zone_table_lookup,named,inferred,,,,,tools/xb-tools/game_names.txt,Impact zone table lookup,2026-11-29
+0x582260,,GAME.BIN,,set_impact_zones,named,inferred,,,,,tools/xb-tools/game_names.txt,Impact zone setup; start corrected from 0x582290 (all 13 calls go to 0x582260),2026-12-23
+0x647180,,GAME.BIN,,shot_judge,named,inferred,,,,,tools/xb-tools/game_names.txt,Shot judgement,2026-11-29
+0x64D820,,GAME.BIN,12,get_club_kind,verified,observed,,,,,docs/analysis/compiler-calibration.md,"Byte-matched with native MWCC b52 (-O4,p -sdatathreshold 0); src/game/get_club_kind.c",2026-11-29
+0x64D6A0,,GAME.BIN,,get_shot_mode,named,inferred,,,,,tools/xb-tools/game_names.txt,Shot mode accessor,2026-11-29
+0x23FD10,,SYSTEM.BIN,,sound_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"binds the sound driver, sets volumes, starts the sound thread and vblank handler, uploads the first sound bank",2026-12-24
+0x240050,,SYSTEM.BIN,,sound_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"sleeps until woken each vblank, then sends one frame of sound commands",2026-12-24
+0x240090,,SYSTEM.BIN,,sound_vblank_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,interrupt handler: wakes the sound thread,2026-12-24
+0x240350,,SYSTEM.BIN,,sound_bank_upload,named,observed,,,,,docs/analysis/functions/hardware-functions.md,uploads a sound bank to sound memory in pieces and waits for each,2026-12-24
+0x295810,,SYSTEM.BIN,,sound_frame,named,observed,,,,,docs/analysis/functions/hardware-functions.md,plays the next frame of up to 48 MIDI-style tracks and sends the queued commands,2026-12-24
+0x295D00,,SYSTEM.BIN,,sound_command_add,named,observed,,,,,docs/analysis/functions/hardware-functions.md,queues one 16-byte sound command (up to 255 per frame),2026-12-24
+0x2992E0,,SYSTEM.BIN,,sound_driver_call,named,observed,,,,,docs/analysis/functions/hardware-functions.md,remote call to SNDN2DRV.IRX (service sndn),2026-12-24
+0x299330,,SYSTEM.BIN,,sound_driver_bind,named,observed,,,,,docs/analysis/functions/hardware-functions.md,binds the remote service sndn,2026-12-24
+0x299550,,SYSTEM.BIN,,sound_memory_upload,named,observed,,,,,docs/analysis/functions/hardware-functions.md,queues an upload to sound memory (command 0x20) and counts it,2026-12-24
+0x2995E0,,SYSTEM.BIN,,sound_upload_wait,named,observed,,,,,docs/analysis/functions/hardware-functions.md,waits until the driver reports the last upload count,2026-12-24
+0x29E000,,SYSTEM.BIN,,pad_buttons,named,observed,u16(int port),,0x29DFD0,returns the remapped button word at 0x50EE30 + slot*0x1D0 (bit 0x20 = Cross; bits 5/6 swapped from the raw report),docs/analysis/physics/pressure-input.md,Corrected 2026-12-06: lives in SYSTEM.BIN not the SCUS bss,2026-12-06
+0x29E080,,SYSTEM.BIN,,pad_pressure,named,observed,u8(int port; int index),,0x29DFD0,returns pressure byte [index] at 0x50EE36 + slot*0x1D0; index order R L U D Tri Cross Circle Sq L1 R1 L2 R2,docs/analysis/physics/pressure-input.md,Corrected 2026-12-06: lives in SYSTEM.BIN not the SCUS bss,2026-12-06
+0x29E230,,SYSTEM.BIN,,pad_held_frames,named,observed,s32(int port; int bit),,0x29DFD0,returns the hold counter for button bit at 0x50EE44 + slot*0x1D0 (>=0 held frames - 1; <0 released frames),docs/analysis/physics/pressure-input.md,Corrected 2026-12-06: lives in SYSTEM.BIN not the SCUS bss,2026-12-06
+0x54B370,,GAME.BIN,,phys_ball_frame,named,observed,,,,,docs/analysis/physics/colleague-validation.md,One ball integration frame; loop at 0x54A60C repeats until ball state +40 is 4,2026-11-29
+0x54A7E0,,GAME.BIN,,phys_ball_init,named,observed,,,,,docs/analysis/physics/colleague-validation.md,One-time ball setup before the frame loop; not a per-frame step,2026-11-29
+0x121148,,SCUS_974.01,,debug_printf,named,inferred,,,,,tools/xb-tools/game_names.txt,Debug print helper; main ELF,2026-11-29
+0x2A5CF0,,SYSTEM.BIN,,debug_printf2,named,inferred,,,,,tools/xb-tools/game_names.txt,Debug print helper 2; main ELF,2026-11-29
+0x1188B0,,SCUS_974.01,60,float_to_printable,named,observed,void wrapper(float),0x118820,0x118820;0x119438,calls classifier then formats with kind/sign/exp/scaled<<30,docs/analysis/compiler-calibration.md,"Caller fixes sub_118820 signature as (float*, struct Out*); byte-match attempted and rejected",2026-11-29
+0x118820,,SCUS_974.01,96,float_classify,named,observed,"void(const float*,struct Out*)",0x1188B0,,writes kind@0 sign@4 exp@8 scaled@12,docs/analysis/compiler-calibration.md,Layout proven by caller stack stores; byte-match attempted and rejected,2026-11-29
+0x119438,,SCUS_974.01,,sub_119438,unidentified,inferred,,0x1188B0,,formatter called with four words from float_classify,docs/analysis/compiler-calibration.md,Call target from float_to_printable; not disassembled here,2026-11-29
+0x100810,,SCUS_974.01,,get_time,named,inferred,,,,,tools/xb-tools/game_names.txt,Time accessor; main ELF,2026-11-29
+0x6CDA54,,GAME.BIN,,impact_zone_inner,named,inferred,,,,,tools/xb-tools/game_names.txt,Inner impact zone,2026-11-29
+0x6CDA50,,GAME.BIN,,impact_zone_outer,named,inferred,,,,,tools/xb-tools/game_names.txt,Outer impact zone,2026-11-29
+0x6CDA58,,GAME.BIN,,lie_index,named,inferred,,,,,tools/xb-tools/game_names.txt,Current lie index,2026-11-29
+0x552EF0,,GAME.BIN,36,sub_552EF0,verified,observed,,,,,docs/analysis/compiler-calibration.md,"Byte-matched with MWCC b52; src/game/surface_coeff.c; returns a boolean, not a coefficient",2026-11-29
+0x11FC58,,SCUS_974.01,,libc_memcpy,named,observed,"void *(void *dest; const void *src; u32 size)",0x557C78;0x558390;0x558F38;0x558F60;0x56D730;0x56DCE4;0x64F00C,,,docs/analysis/functions/hardware-functions.md,"Standard memory copy: 32 bytes a loop when aligned, then 8, then single bytes; was net_parse_packet until 2026-12-23",2026-12-23
+0x557C60,,GAME.BIN,,net_recv_game_connect,named,inferred,,,0x558F90,,docs/analysis/netcode/protocol.md,Logs ReceiveGameConnect; parses a 12-byte payload and compares a byte with 0x513D30,2026-11-30
+0x558F20,,GAME.BIN,,net_recv_game_keyboard,named,inferred,,,,,docs/analysis/netcode/protocol.md,Logs ReceiveGameKeyboard; function start from the 0x5590C0 registration table (was recorded as a debug_printf site),2026-11-30
+0x558F90,,GAME.BIN,,net_set_connection_state,named,inferred,,,,,docs/analysis/netcode/protocol.md,Writes a byte into records at state+468 and logs connect,2026-11-30
+0x59D5F0,,GAME.BIN,8,get_weather,named,observed,,0x582618;0x5826BC;0x54D158,,,docs/analysis/physics/colleague-validation.md,"jr ra; lb v0,12(a0) on the object at [[0x6CDCD0]+80]",2026-11-29
+0x64EFE0,,GAME.BIN,,net_recv_24byte,named,inferred,,,,,docs/analysis/netcode/protocol.md,24-byte receive handler; function start from the 0x64EF00 registration loop (was recorded as the parser call site),2026-11-30
+0x557CD0,,GAME.BIN,,net_send_game_rand_seed,named,observed,,,,sends 12-byte payload; a1 id from 0x6882F8,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x557D90,,GAME.BIN,,net_send_game_sync,named,observed,,,,sends 12-byte payload; a1 id from 0x688300,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558660,,GAME.BIN,,net_send_game_time_up,named,observed,,,,sends 8-byte payload; a1 id from 0x688310,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558710,,GAME.BIN,,net_send_game_give_up,named,observed,,,,sends 12-byte payload; a1 id from 0x688318,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x5587C0,,GAME.BIN,,net_send_game_shot,named,observed,,,,sends 32-byte payload; a1 id from 0x688320,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x5588C0,,GAME.BIN,,net_send_game_skip_shot,named,observed,,,,sends 12-byte payload; a1 id from 0x688328,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558980,,GAME.BIN,,net_send_game_replay,named,observed,,,,sends 12-byte payload; a1 id from 0x688330,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558A40,,GAME.BIN,,net_send_game_guts_pose,named,observed,,,,sends 12-byte payload; a1 id from 0x688338,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558AE0,,GAME.BIN,,net_send_game_next,named,observed,,,,sends 20-byte payload; a1 id from 0x688340,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558C50,,GAME.BIN,,net_send_game_leave,named,observed,,,,sends 8-byte payload; a1 id from 0x688348,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558D00,,GAME.BIN,,net_send_game_unplayable,named,observed,,,,sends 8-byte payload; a1 id from 0x688350,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x558DB0,,GAME.BIN,,net_send_game_keyboard,named,observed,,,,sends 12-byte payload; a1 id from 0x688358,docs/analysis/netcode/protocol.md,Send function from string xref and transport call 0x2A9430,2026-11-30
+0x557D60,,GAME.BIN,,net_recv_game_rand_seed,named,observed,,,0x5590C0,registered with id global 0x6882F8,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x557E10,,GAME.BIN,,net_recv_game_sync,named,observed,,,0x5590C0,registered with id global 0x688300,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558370,,GAME.BIN,,net_recv_float44,named,observed,,,0x5590C0,registered with id global 0x688308,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x5586E0,,GAME.BIN,,net_recv_game_time_up,named,observed,,,0x5590C0,registered with id global 0x688310,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558790,,GAME.BIN,,net_recv_game_give_up,named,observed,,,0x5590C0,registered with id global 0x688318,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558890,,GAME.BIN,,net_recv_game_shot,named,observed,,,0x5590C0,registered with id global 0x688320,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558950,,GAME.BIN,,net_recv_game_skip_shot,named,observed,,,0x5590C0,registered with id global 0x688328,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558A10,,GAME.BIN,,net_recv_game_replay,named,observed,,,0x5590C0,registered with id global 0x688330,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558AB0,,GAME.BIN,,net_recv_game_guts_pose,named,observed,,,0x5590C0,registered with id global 0x688338,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558C20,,GAME.BIN,,net_recv_game_next,named,observed,,,0x5590C0,registered with id global 0x688340,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558CD0,,GAME.BIN,,net_recv_game_leave,named,observed,,,0x5590C0,registered with id global 0x688348,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x558D80,,GAME.BIN,,net_recv_game_unplayable,named,observed,,,0x5590C0,registered with id global 0x688350,docs/analysis/netcode/protocol.md,Receive handler function start from registration table,2026-11-30
+0x5590C0,,GAME.BIN,,net_register_handlers,named,observed,,,,Registers 14 receive handlers via 0x2A92A0 and stores the returned ids in 0x6882F0-0x688358,docs/analysis/netcode/protocol.md,Netcode dispatch management function,2026-11-30
+0x5592A0,,GAME.BIN,,net_unregister_handlers,named,observed,,,,"Calls 0x2A93B0 for the same 14 handlers, then 0x64EF80",docs/analysis/netcode/protocol.md,Netcode dispatch management function,2026-11-30
+0x584080,,GAME.BIN,,angle_clamp_helper,named,inferred,,,,clamps an atan2-derived angle to >= 0.0174533 rad,docs/analysis/physics/flight-integration.md,Angle helper called at 0x58534C and 0x58C4F0,2026-11-30
+0x22EE98,,SYSTEM.BIN,,vu_transform_vec4,named,inferred,,,,four lqc2 loads plus VU0 operations and sqc2 store,docs/analysis/physics/flight-integration.md,VU0 transform called from GAME.BIN launch_params at 0x5842CC,2026-11-30
+0x557E40,,GAME.BIN,,net_send_float44,named,observed,,,,sends 44-byte payload from 0x6CD670 with id from 0x688308,docs/analysis/netcode/protocol.md,Unnamed sender found by full transport scan in iteration 62,2026-11-30
+0x656FA0,,GAME.BIN,,net_send_state_batch,named,observed,,,,sends 24-byte payloads to four peer ids from 0x6D0E60,docs/analysis/netcode/protocol.md,Batch sender found in iteration 62; peer ids written by 0x64EF00,2026-11-30
+0x64EF00,,GAME.BIN,,net_register_24byte,named,observed,,,,"registers handler 0x64EFE0 four times, storing ids in 0x6D0E60-0x6C",docs/analysis/netcode/protocol.md,Peer id registration found in iteration 63,2026-11-30
+0x64D830,,GAME.BIN,12,set_club_kind,verified,observed,,,,writes club kind byte at inner+70,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/set_club_kind.c,2026-11-30
+0x64D6C0,,GAME.BIN,12,get_shot_mode_leaf,verified,observed,,,,reads shot mode word at inner+104,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/get_shot_mode_leaf.c,2026-11-30
+0x64D6D0,,GAME.BIN,12,sub_64D6D0,verified,observed,,,,reads word at inner+108,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/sub_64D6D0.c,2026-11-30
+0x55FC40,,GAME.BIN,,game_time_up_get,named,inferred,,,,updates time-up global 0x6CD5D8 from 0x6CD6A4,docs/analysis/netcode/protocol.md,Logs GameTimeUp::Get() at 0x6BD2F0; writes the TimeUp payload source global,2026-11-30
+0x100820,,SCUS_974.01,12,get_flag_1,verified,observed,,,,reads unsigned byte from 0x1F8FE0,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/get_flag_1.c,2026-11-30
+0x100830,,SCUS_974.01,12,get_flag_2,verified,observed,,,,reads unsigned byte from 0x1F8FE8,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/get_flag_2.c,2026-11-30
+0x583410,,GAME.BIN,,classify_shot_mode,named,inferred,,,,"returns -1/0/3/4 from shot mode, impact zones and flag bits",docs/analysis/physics/flight-integration.md,Called at 0x58437C to set 0x6CD9B8 for the angle helper,2026-11-30
+0x64D6E0,,GAME.BIN,12,sub_64D6E0,verified,observed,,,,reads word at inner+112,docs/analysis/compiler-calibration.md,reads word at [[0x6D0C48]+68]+112; call at 0x649588 caches result at 0x6D0C50,2026-11-30
+0x64D6F0,,GAME.BIN,12,sub_64D6F0,verified,observed,,,,reads float at inner+116,docs/analysis/compiler-calibration.md,reads float at [[0x6D0C48]+68]+116; call at 0x649598 caches result at 0x6D0C70 (not ball height),2026-11-30
+0x64D700,,GAME.BIN,12,sub_64D700,verified,observed,,,,reads float at inner+120,docs/analysis/compiler-calibration.md,reads float at [[0x6D0C48]+68]+120; sole call at 0x6495AC caches result at 0x6D0C80,2026-11-30
+0x64D710,,GAME.BIN,12,sub_64D710,verified,observed,,,,reads word at inner+124,docs/analysis/compiler-calibration.md,reads word at [[0x6D0C48]+68]+124; call at 0x6495C0 caches result at 0x6D0C90,2026-11-30
+0x64D720,,GAME.BIN,12,sub_64D720,verified,observed,,,,reads word at inner+128,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/sub_64D720.c,2026-11-30
+0x64D730,,GAME.BIN,12,sub_64D730,verified,observed,,,,reads word at inner+136,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/sub_64D730.c,2026-11-30
+0x559FA0,,GAME.BIN,,net_session_init,named,inferred,,,,initializes netcode globals and registers handlers,docs/analysis/netcode/protocol.md,Calls net_register_handlers at 0x55A044 and writes peer bound 0x51BC93,2026-11-30
+0x64D740,,GAME.BIN,24,sub_64D740,verified,observed,,,,converts float at inner+72 to int,docs/analysis/compiler-calibration.md,Byte-matched with MWCC b52; src/game/sub_64D740.c,2026-11-30
+0x64D790,,GAME.BIN,,sub_64D790,named,inferred,,,,copies eight fields into object at [outer+68]+260,docs/analysis/compiler-calibration.md,"Byte-match attempted across three source variants (field copies, mirror stores, aggregate struct assignment), all not matched",2026-11-30
+0x604910,,GAME.BIN,,hud_create_element,named,inferred,,,,factory: allocates a HUD element by type id and stores the type byte at +0x40; type 7 uses vtable 0x1F66F0,docs/analysis/netcode/online-timer.md,Switch on type id; case 7 allocates 0xB0 bytes,2026-12-06
+0x609CD0,,GAME.BIN,,hud_timer_update,named,inferred,,,,per-frame update of the type-7 time-limit HUD; mode 8 recomputes 0x6CDA30 from the network clock; other modes decrement it,docs/analysis/netcode/online-timer.md,Vtable 0x1F66F0 slot 4,2026-12-06
+0x60AA60,,GAME.BIN,,hud_timer_draw,named,inferred,,,,draws remaining seconds as (0x6CDA30+59)/60 with format 0x6C70E0,docs/analysis/netcode/online-timer.md,Vtable 0x1F66F0 slot 6,2026-12-06
+0x60AF50,,GAME.BIN,,hud_timer_message,named,inferred,,,,"time-limit HUD message handler: msg 8 starts the turn timer, msg 3 reports expiry, msg 0 arg 2 adds 0x2A30 frames",docs/analysis/netcode/online-timer.md,Vtable 0x1F66F0 slot 11 (+0x2C),2026-12-06
+0x565890,,GAME.BIN,,sub_565890,unidentified,observed,,,0x55FC40,shot-turn state machine; calls game_time_up_get in states 2 and 3; in mode 7 sets hole points (record +0x22) = floor(ball+0x24 rolled metres)+1 capped 50 (stroke 1) or 5,docs/analysis/netcode/online-timer.md,Switch on [obj+0x1D0],2026-12-07
+0x2E22E0,,SYSTEM.BIN,,online_round_setup,named,inferred,,,,"copies the Medius game record into round globals; tournament entries set mode 0x51BC91=8, start 0x51BE14=[rec+0x10]+80 and per-hole limits 0x51BE1C..",docs/analysis/netcode/online-timer.md,Record pointer from 0x1C6940,2026-12-06
+0x2A9570,,SYSTEM.BIN,,tourn_phase_get,named,inferred,,,,returns 0/1/2 tournament phase from the network clock and the hole schedule,docs/analysis/netcode/online-timer.md,Mode 8 only,2026-12-06
+0x2A9650,,SYSTEM.BIN,,tourn_hole_index_get,named,inferred,,,,returns the scheduled hole index for the current network time,docs/analysis/netcode/online-timer.md,Mode 8 only,2026-12-06
+0x2C03A0,,SYSTEM.BIN,,sub_2C03A0,unidentified,observed,,,,counts schedule slots already elapsed at the current network time,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x1CBEE0,,SCUS_974.01,,net_server_time_sec,named,inferred,int(void),0x2A9570;0x2A9650;0x609CD0;0x60AF50;0x1C6870;0x1734D0,0x18AFD0,returns the DME server time in ms divided by 1000 (signed),docs/analysis/netcode/online-timer.md,,2026-12-06
+0x18AFD0,,SCUS_974.01,,dme_get_server_time_locked,named,inferred,,0x1CBEE0,0x17CBA0,locks 0x2107D8 and reads the DME server time,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x17CBA0,,SCUS_974.01,,dme_get_server_time,named,observed,,,,returns the u32 at 0x21C33C,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x17C370,,SCUS_974.01,,dme_set_server_time,named,observed,,0x17E328;0x180C88;0x186220,,stores its argument to 0x21C33C,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x17E328,,SCUS_974.01,,dme_init,named,inferred,,0x1888B4,,DME client initialisation; resets the server time to 0 and registers internal handlers,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x183AD0,,SCUS_974.01,,dme_update,named,inferred,,,,advances 0x21C33C by the local tick delta each update,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x186220,,SCUS_974.01,,dme_on_connect_complete,named,inferred,,,0x17C370,internal DME handler (registered by 0x187CF0); sets the server time from payload word 0,docs/analysis/netcode/online-timer.md,Handler id stored at 0x22C6CC,2026-12-06
+0x180DF0,,SCUS_974.01,,dme_send_time_ping,named,inferred,,0x183AD0,,sends an 8-byte ping holding the local server time and arms callback 0x180C88,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x180C88,,SCUS_974.01,,dme_on_time_ping_reply,named,inferred,,,0x17C370,sets server time = reply timestamp + RTT/2 when the reply comes from the reference peer,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x1C6870,,SCUS_974.01,,online_create_game,named,inferred,,,0x18A218,creates the Medius game with record 0x20A310; tournament start [0x20A320] = server time + 600 s,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x1734D0,,SCUS_974.01,,online_refresh_game_info,named,inferred,,,,copies the 0x4C-byte game record to 0x20A310 and computes seconds until start,docs/analysis/netcode/online-timer.md,,2026-12-06
+0x29E110,,SYSTEM.BIN,,pad_pressure_prev,named,observed,u8(int port; int index),,0x29DFD0,returns the previous frame's pressure byte at 0x50EF1E + slot*0x1D0,docs/analysis/physics/pressure-input.md,,2026-12-06
+0x29DFD0,,SYSTEM.BIN,,pad_port_slot,named,observed,int(int port),,,maps a port number to state slot 0 or 1,docs/analysis/physics/pressure-input.md,,2026-12-06
+0x29D890,,SYSTEM.BIN,,pad_frame_update,named,inferred,void(pad_ctx*),0x22D188;0x22DCB8,0x29C750;0x29CAF0,once-per-frame pad update with context 0x50E950,docs/analysis/physics/pressure-input.md,,2026-12-06
+0x29C750,,SYSTEM.BIN,,pad_poll_ports,named,inferred,,0x29D890,,runs the per-port libpad state machine and reads the raw report into ctx+0x60+port*0x84,docs/analysis/physics/pressure-input.md,,2026-12-06
+0x29CAF0,,SYSTEM.BIN,,pad_update_state,named,inferred,,0x29D890,0x113208,"decodes raw reports (mode 0x41/0x73/0x79), copies or synthesizes pressure, updates hold counters and stick floats",docs/analysis/physics/pressure-input.md,,2026-12-06
+0x113208,,SCUS_974.01,,powf,named,inferred,float(float; float),0x116A80,,single-precision pow; 0x116A80 is a thunk to it,docs/analysis/physics/pressure-input.md,,2026-12-06
+0x2A7DC0,,SYSTEM.BIN,,course_level_get,named,inferred,"s8(tees; course; advanced)","0x29B820,0x548160,0x67C2D0,0x67C5E0,0x57BE50",,"table 0x363870 (front, back, Advanced rows of 15); course-1 clamped 0..14",docs/analysis/unlocks/course-level.md,,2026-12-06
+0x29ABC0,,SYSTEM.BIN,,tourn_field_init,named,inferred,,,0x29B700,"copies 29 field ids/abilities for rank 0x51BE9C from 0x32A4B0/0x32A370 to 0x50C8D8; seeds 0x50BF88",docs/analysis/unlocks/course-level.md,,2026-12-06
+0x29B700,,SYSTEM.BIN,,tourn_field_generate,named,inferred,,0x29ABC0,"0x29B820,0x29AC80",plays 29 simulated players through 18 holes into 0x50BF90/0x50C280,docs/analysis/unlocks/course-level.md,,2026-12-06
+0x29B820,,SYSTEM.BIN,,tourn_field_hole_result,named,inferred,"int(ability; hole; score_so_far)",0x29B700,0x2A7DC0,"target (ability+course level)*hole/18; returns -2..+2 against par",docs/analysis/unlocks/course-level.md,,2026-12-06
+0x548160,,GAME.BIN,,cpu_score_plan,named,inferred,,0x587F10,"0x2A7DC0,0x548A70,0x548B30","CPU round target = base + course level, +1 average wind > 4, +1 if 2+ rainy holes, +2 on the golfer's course (0x687320); clamped -25..18; fills 0x6CC740",docs/analysis/unlocks/vs-ai-by-course.md,,2026-12-07
+0x548A70,,GAME.BIN,,round_wind_average,named,observed,"int(holes)",0x548160,,"average of signed bytes 0x6CDD60+hole (wind force per hole) over holes 1..n",docs/analysis/unlocks/vs-ai-by-course.md,Wind meaning checked in savestates 05 and 08,2026-12-07
+0x548B30,,GAME.BIN,,round_rain_hole_count,named,observed,"int(holes)",0x548160,,"counts holes whose forecast byte [[0x6CDCD0]+0x50]+0x15+i is 2..5",docs/analysis/unlocks/vs-ai-by-course.md,,2026-12-07
+0x67C2D0,,GAME.BIN,,rank_update,named,inferred,,,0x2A7DC0,XP and HSG title update (hsg-rank.txt),docs/analysis/unlocks/course-level.md,,2026-12-06
+0x67C5E0,,GAME.BIN,,round_quality_rating,named,inferred,,,0x2A7DC0,round quality title; +2 per special rule bit in 0x51BCB4,docs/analysis/unlocks/course-level.md,,2026-12-06
+0x57BE50,,OFFMN.BIN,,course_select_draw,named,inferred,,,0x2A7DC0,shows course level trunc(value/2)+1 without the Advanced bonus,docs/analysis/unlocks/course-level.md,,2026-12-06
+0x2E6BB0,,SYSTEM.BIN,,hole_load_objects,named,inferred,"void(course; hole_info; arg)",,0x2EA260,"loads a hole's placed objects; object type 0 calls tee_point_set(0.5)",docs/analysis/physics/tee-position.md,,2026-12-07
+0x2EA260,,SYSTEM.BIN,,tee_point_set,named,observed,"void(float t; course)",0x2E6BB0,0x570AC0,"course+0xF0 = hole tee point [0x6CDAB0]; in mode 7 (minigolf) front+(back-front)*t",docs/analysis/physics/tee-position.md,,2026-12-07
+0x2EA380,,SYSTEM.BIN,,tee_point_set_pos,named,observed,"void(course; vec4 *pos)",0x55F340,0x2E7E20,"course+0xF0 = *pos; used on minigolf stroke 1",docs/analysis/physics/tee-position.md,,2026-12-07
+0x2F88D0,,SYSTEM.BIN,,saved_float_set,named,observed,"void(float v; obj)",0x58EBE0,,"obj+0x160 = v (swc1 f12)",docs/analysis/physics/tee-position.md,Stores the minigolf start fraction in the player record at player+0x7FC,2026-12-07
+0x2F88E0,,SYSTEM.BIN,,saved_float_get,named,observed,"float(obj)",0x58EBE0,,"returns obj+0x160",docs/analysis/physics/tee-position.md,Reads the stored minigolf start fraction back when flag 0x6CD960 is set,2026-12-07
+0x570AC0,,GAME.BIN,,hole_tee_point_get,named,observed,"void(vec4 *out; hole; n)","0x2EA260,0x58AA60",,"out = hole+0x80+n*0x10 (0 front, 1 back)",docs/analysis/physics/tee-position.md,,2026-12-07
+0x55F340,,GAME.BIN,,shot_setup,named,inferred,"void(game; reroll_lie)",0x560C70,0x2EA380,"ball pos = player+0x30; optional lie re-roll within a surface group (likely Training change lie and try again); minigolf stroke 1 copies ball to tee",docs/analysis/physics/tee-position.md,,2026-12-07
+0x58EBE0,,GAME.BIN,,hole_start_place_players,named,observed,"void(players; reorder)",,"0x121BC0,0x2EA260,0x2EB470,0x557510,0x57CB30","per player: in mode 7 tee = random point between the two tee points; drop a ray from tee+200 to tee-200; ball pos (player+0x30) = ground hit; mode 7 also keeps the ground normal and lie; finally tee reset to midpoint",docs/analysis/physics/tee-position.md,Places the ball before the first stroke of each hole,2026-12-07
+0x2B7860,,SYSTEM.BIN,,minigolf_rating,named,observed,"int(total; course-14)",0x662190,,"rating index from cutoffs at 0x32B190 (Mini Golf 1: 200/161/120/81/41; Mini Golf 2: 250/201/151/101/51)",docs/analysis/unlocks/minigolf-points.md,,2026-12-07
+0x541260,,GAME.BIN,,course_load_objects,named,observed,"int(obj; out; arg; out_a; out_b)",,"0x5434F0,0x543FE0,0x234BE0,0x121BC0","course load step; loads the gallery (crs/gly/gly%02d%02d.xb or gly%02dr.xb in mode 3, type 0x15) only when (obj+0x6B0 or (obj+0x1319 and halfword 0x51C046 != 0)) and byte 0x53B11C == 0; obj+0x1319 = (0x51BC93 == 1 and mode 2/3/6)",docs/analysis/pcsx2-round-start-crash.md,Gallery option 0x51C046,2026-12-07
+0x5434F0,,GAME.BIN,,sub_5434f0,unidentified,observed,"void(obj; type; flag)",0x541260,0x543B20,"loops over the list at +0x5C (count +0x58) of one object type and calls 0x543B20 for each; 0x54357C is the call named in PCSX2 issue 12336",docs/analysis/pcsx2-round-start-crash.md,,2026-12-07
+0x543B20,,GAME.BIN,,sub_543b20,unidentified,observed,"void(obj; type; name)",0x5434F0,"0x101140,0x265230,0x2652D0,0x25D230,0x2504D0,0x258A30","builds course objects of one type from a name; type 0x15 = gallery (7 models, 6 in mode 3)",docs/analysis/pcsx2-round-start-crash.md,,2026-12-07
+0x543F80,,MENU.BIN,0x2C,save_check_value,named,observed,"u32 (u8 *slot)",0x543264;0x543338,,xor-loop,formats/save-file.md,XOR of the first 0x7C64 words of a 0x1F194-byte save slot; stored at +0x1F190,2026-12-07
+0x5419E0,,MENU.BIN,,mc_create_save_file,named,inferred,,0x54312C;0x54314C;0x54316C;0x54318C;0x5431AC,,,formats/save-file.md,Called once per save1-save5 name (0x556960-0x556980) with size 0x1F194 when the game data is created,2026-12-07
+0x541870,,MENU.BIN,,mc_write_save_slot,named,inferred,,0x54328C,,,formats/save-file.md,Writes 0x1F194 bytes after the check value is stored,2026-12-07
+0x5418E0,,MENU.BIN,,mc_read_save_slot,named,inferred,,0x543310,,,formats/save-file.md,Reads 0x1F194 bytes; the caller then compares the check value and sets -4 on mismatch,2026-12-07
+0x101140,,SCUS_974.01,0xAC,operator_new,named,observed,"void *(u32 size)",many,0x11EEC0;0x102D60,malloc-retry-loop,pcsx2-round-start-crash.md,"Calls malloc; on NULL calls the new-handler at 0x1D7B00 and retries; throws if the flag 0x1D7B08 is set",2026-12-07
+0x101050,,SCUS_974.01,,new_handler_throw_bad_alloc,named,observed,"void()",,0x102D60,,pcsx2-round-start-crash.md,"Installed at 0x1D7B00; throws std::bad_alloc (type name at 0x1E5B50)",2026-12-07
+0x1014F0,,SCUS_974.01,0x1C,terminate_handler,named,observed,"void()",,0x11B568,,pcsx2-round-start-crash.md,Stored at 0x1D7B10; calls abort,2026-12-07
+0x11B568,,SCUS_974.01,,abort,named,observed,"void()",92 call sites,0x122700,,pcsx2-round-start-crash.md,raise(6) -> 0x122590 -> 0x122788 -> kill 0x1045F8 -> exit 0x10E598,2026-12-07
+0x1045F8,,SCUS_974.01,0x28,kill,named,observed,"int(int pid; int sig)",0x1227AC,0x10E598,,pcsx2-round-start-crash.md,pid 1 calls exit(sig),2026-12-07
+0x11EEC0,,SCUS_974.01,,malloc,named,inferred,"void *(u32 size)",0x1011C4,,,pcsx2-round-start-crash.md,Called by operator_new; returns NULL when the heap is full,2026-12-07
+0x2343E0,,SYSTEM.BIN,,stream_wait_loaded,named,observed,"int(int offset)",0x234750;0x234A00,0x11A078;0x11AD80;0x11AAB0;0x11AAE0,poll-loop,pcsx2-round-start-crash.md,"Disc-stream mode 3: waits until the read position 0x4FF828 >= offset + 0x10000, or the read is done with no error (then sets 0x7FFFFFFF)",2026-12-07
+0x2345D0,,SYSTEM.BIN,,xb_archive_open,named,inferred,"bool(ctx; name)",0x234BE0,0x2340B0,,pcsx2-round-start-crash.md,Opens an XB archive into the context 0x4FB7F0 (base at +0; entry count at +4),2026-12-07
+0x234BE0,,SYSTEM.BIN,,xb_archive_open_fmt,named,observed,"u8(void *rec; fmt; ...)",0x541B5C,0x2345D0,,pcsx2-round-start-crash.md,"Formats a path (e.g. crs/gly/gly%02d%02d.xb), opens it as the current archive; not a profiler label as first thought",2026-12-07
+0x234750,,SYSTEM.BIN,,xb_archive_find,named,observed,"int(ctx; name)",0x2349D0,0x2343E0;0x235070,hash-compare,pcsx2-round-start-crash.md,Decodes the name table once (after waiting for 8 bytes) and finds an entry by an 8-bit rotate-XOR hash plus length,2026-12-07
+0x234A00,,SYSTEM.BIN,,xb_archive_read_entry,named,observed,"void(ctx; dest)",0x2383F0,0x2343E0;0x235070,,pcsx2-round-start-crash.md,"Copies or decompresses the current entry (type in the top 4 bits) after waiting for its bytes; copies nothing if no entry is selected",2026-12-07
+0x2381A0,,SYSTEM.BIN,,asset_open,named,observed,"int(name; mode)",0x236F24,0x2349D0;0x234D50;0x1091A8,,pcsx2-round-start-crash.md,"Looks the name up in the open archive first (after / to \; the archive name match is case-sensitive); otherwise opens the file from the disc",2026-12-07
+0x236EF0,,SYSTEM.BIN,,model_load,named,inferred,"(name; a1; a2)",0x25DBB0,0x2381A0;0x238470;0x2383F0;0x101030,,pcsx2-round-start-crash.md,Reads a model entry into a new buffer and allocates arrays from its 40-byte header (size at header +20),2026-12-07
+0x5882E0,,GAME.BIN,,golf_ai_shot_search,named,observed,"void(player)",0x56205C,0x2F8390;0x58AA60;0x58AA10;0x5834A0;0x552DC0;0x116A38;0x116698;0x121BC0;0x58D980;0x58DAC0;0x58D700,"CPU shot search: save shot random state, simulate, restore; on a miss turn aim by the missed angle (random -2.5..2.5 rad if over 40 deg) and scale power by target/stop distance, capped at 1.0",docs/analysis/physics/ai-shot-search.md,Also used by the developer menu AI line,2026-12-07
+0x58D980,,GAME.BIN,,sub_58D980,unidentified,inferred,"int(player; shot)",0x5882E0,,"called with the new aim (old aim + turn) in f12; a zero return ends the search",docs/analysis/physics/ai-shot-search.md,LIKELY sets and wraps the AI aim angle,2026-12-07
+0x58DAC0,,GAME.BIN,,sub_58DAC0,unidentified,inferred,"float(player; shot; flag)",0x5882E0,,"returns the new club reach (f20); called after spin power extras and when power reaches 1.0",docs/analysis/physics/ai-shot-search.md,LIKELY recalculates club reach,2026-12-07
+0x121BC0,,SCUS_974.01,,sub_121BC0,unidentified,inferred,"int(void)",0x5882E0;0x58EBE0,,"results scaled by 2^-31 or taken mod 100; separate from the shot random state at [0x6CDCD0]+500",docs/analysis/physics/ai-shot-search.md,LIKELY the AI and general random number function,2026-12-07
+0x116A38,,SCUS_974.01,,sub_116A38,unidentified,inferred,"float(float x; float z)",0x5882E0,,"angle of a flat vector; difference of two calls gives the aim turn",docs/analysis/physics/ai-shot-search.md,LIKELY atan2,2026-12-07
+0x234E60,0x81E0,SYSTEM.BIN,,xb_decode_huffman,named,observed,"void(dest; src_ctx; size)",0x234A00,0x234D60,"10-bit table lookup, codes of 11+ bits read as literal bytes",docs/analysis/formats/xb-container.md,"Huffman stage of .XB entries (types 0 and 1)",2026-12-08
+0x234F60,0x82E0,SYSTEM.BIN,,xb_decode_lz,named,observed,"void(dest; src_ctx; size)",0x234A00,,"LZ tokens: literal run, 2-byte and 3-byte matches",docs/analysis/formats/xb-container.md,"LZ stage of .XB entries (types 0 and 2); tools/costume/lzpack.py writes this form",2026-12-08
+0x2E0860,0xB3BE0,SYSTEM.BIN,,menu_golfer_model_name,named,observed,"int(char *out; int golfer; int colour)",0x553970;0x5708AC;0x5A15D0,0x2E07F0;0x122888,"masks colour with ~3 for the .mdl name",docs/analysis/assets/jak-ratchet-costumes.md,"Builds .\data\pc\pcGG\NNp\pcGG_tTT_cMM.mdl for menu previews; patched at 0x2e08b8 by the costume mod",2026-12-08
+0x2E0930,0xB3CB0,SYSTEM.BIN,,menu_golfer_material_name,named,inferred,"int(char *out; int golfer; int colour)",0x553984;0x5708BC;0x5A15E4,,"colour not masked",docs/analysis/assets/jak-ratchet-costumes.md,"Material/texture name counterpart of 0x2e0860",2026-12-08
+0x5538A0,0x16B20,MENU.BIN,,menu_char_preview_load,named,observed,"void(menu *m)",,0x122888;0x234BE0;0x2E0860;0x2E0930,"archive menu/m_char/col(c&~3)/mcGG.xb",docs/analysis/assets/jak-ratchet-costumes.md,"Loads the character-select preview model; archive path patched at 0x5538dc by the costume mod",2026-12-08
+0x5741A0,0x14620,OFFMN.BIN,,menu_outfit_grid_draw,named,observed,"void(...)",,0x2DCC30,"icon tile (u>>2)+golfer*2 in chara_chipset3; locked cells branch at 0x57424c",docs/analysis/functions/character-select.md,"Outfit sprite call at 0x574434 returns to 0x57443c with slot in s0 and golfer in s1",2026-12-26
+0x577B90,0x18010,OFFMN.BIN,,menu_outfit_grid_unlocks,named,observed,"void(...)",,,"8 bytes per golfer at obj+0x184+8g; golfers 0x16/0x17 forced to cell 0",docs/analysis/assets/jak-ratchet-costumes.md,"Outfit-cell availability (loyalty and costume items); patched at 0x577cc8 by the costume mod; Sly mod hooks 0x577cb0 to a routine at 0x55fbb0 (alignment padding) that limits golfer 0x15 to cell 0",2026-12-08
+0x578DF0,0x3C070,GAME.BIN,,player_load_swing_set,named,observed,,0x5785B4;0x57B1A8,0x234BE0;0x2A88F0,,docs/analysis/assets/jak-ratchet-costumes.md,"Opens PCggSWnn.XB (group = colour & ~3) and loads swing data and jy_<code>0-4 voice banks into sound slots 0x0C-0x10; code = *(player+0x1150)+0x12",2026-12-08
+0x579600,0x3C880,GAME.BIN,,player_load_hole_result_set,named,observed,,0x57B174,0x234BE0;0x2A88F0,,docs/analysis/assets/jak-ratchet-costumes.md,"Opens PCggccNN.XB and loads ga_/ko_/ca_ files and the g_<code>N hole-result bank (slot 0x1E); code from record_table[golfer]",2026-12-08
+0x5870B0,0x4A330,GAME.BIN,,player_load_jy_extra,named,observed,,0x56031C,0x234BE0;0x2A88F0,,docs/analysis/assets/jak-ratchet-costumes.md,"Opens snd/pc_game/<code>/jy_<code>.xb and loads jy_<code>5-6 (slots 0x11-0x12); code from record_table[golfer] (patched to player+0x1150 by the costume voice build)",2026-12-08
+0x58EA80,0x51D00,GAME.BIN,,load_voice_bank_numbered,named,observed,,0x58E794;0x58EA20;0x5968F8,0x234BE0;0x2A88F0,,docs/analysis/assets/jak-ratchet-costumes.md,"Loads snd/pc_game/<code>/<prefix>_<code>NN.xb bank (sc_ score lines) into slot 0x1D",2026-12-08
+0x58EB40,0x51DC0,GAME.BIN,,load_voice_bank,named,observed,,0x58E2E8;0x58E338;0x596968;0x5969BC,0x234BE0;0x2A88F0,,docs/analysis/assets/jak-ratchet-costumes.md,"Loads snd/pc_game/<code>/<prefix>_<code>.xb bank (vs_/co_/ya_) into a given slot",2026-12-08
+0x5786F0,0x3B970,GAME.BIN,,colour_group,named,observed,,,,,docs/analysis/assets/jak-ratchet-costumes.md,"returns (colour / 4) * 4: picks the shared PCggSWnn.XB swing archive",2026-12-08
+0x55AE30,0x1E0B0,GAME.BIN,,wind_roll_round,named,observed,"void(s8 *speeds; int season; int course; int level)",0x55A7D8;0x55BC64;0x560648;0x55C6F4,0x55ADE0,,docs/analysis/physics/wind-ranges.md,"rolls 18 wind speeds and directions from the per-course, per-season level at 0x6BCFA0 (level 6 = use the table)",2026-12-22
+0x55ADE0,0x1E060,GAME.BIN,,wind_rand,named,observed,"int(int n; u32 *seed)",0x55AE30,,,docs/analysis/physics/wind-ranges.md,"seed = seed * 0x343FD + 0x269EC3; returns ((seed >> 16 & 0x7FFF) * n) >> 15",2026-12-22
+0x53CE00,0x80,GAME.BIN,516,rgb_to_hsl,named,observed,,,,,docs/analysis/functions/game-inventory.md,"converts red, green, blue to hue, saturation, lightness",2026-12-23
+0x53ED40,0x1FC0,GAME.BIN,1144,height_map_make,named,observed,,,,,docs/analysis/functions/height-map.md,"a3 low byte enables generated map write. Create failure loops at 0x53F118",2026-12-26
+0x53F830,0x2AB0,GAME.BIN,1992,shadow_map_create,named,inferred,,,,,docs/analysis/functions/game-inventory.md,string: CreateShadowMap with a time in seconds,2026-12-23
+0x5402F0,0x3570,GAME.BIN,248,course_model_update,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"counts down to a new shadow map, then steps the course model's animations",2026-12-23
+0x546850,0x9AD0,GAME.BIN,172,ground_height_at,named,inferred,,,,,docs/analysis/functions/game-inventory.md,tests the course from 100 below to 100 above a point; returns the hit height,2026-12-23
+0x546900,0x9B80,GAME.BIN,144,ground_height_hit,named,inferred,,,,,docs/analysis/functions/game-inventory.md,as ground_height_at but fills the caller's hit record,2026-12-23
+0x547580,0xA800,GAME.BIN,1760,area_contains_point,named,observed,,,,,docs/analysis/functions/game-inventory.md,true when a point is inside a polygon in the list at object+0x18,2026-12-23
+0x555800,0x18A80,GAME.BIN,164,fall_particles_start,named,observed,,,,,docs/analysis/functions/game-inventory.md,"clears the list, sets models, count, radius and heights, then fills it",2026-12-23
+0x5558B0,0x18B30,GAME.BIN,44,fall_particles_clear,named,observed,,,,,docs/analysis/functions/game-inventory.md,destroys all particles and forgets the models,2026-12-23
+0x5558E0,0x18B60,GAME.BIN,12,fall_particles_set_count,named,observed,,,,,docs/analysis/functions/game-inventory.md,stores the wanted particle count at 0x6CCF38,2026-12-23
+0x5558F0,0x18B70,GAME.BIN,96,fall_particles_set_radius,named,observed,,,,,docs/analysis/functions/game-inventory.md,stores radius * 40 and its squared fade range,2026-12-23
+0x555950,0x18BD0,GAME.BIN,40,fall_particles_set_heights,named,observed,,,,,docs/analysis/functions/game-inventory.md,stores the lowest and highest start heights * 40,2026-12-23
+0x555980,0x18C00,GAME.BIN,448,fall_particles_fill,named,observed,,,,,docs/analysis/functions/game-inventory.md,creates particles at random places until the wanted count is reached,2026-12-23
+0x555B40,0x18DC0,GAME.BIN,68,fall_particles_destroy_all,named,observed,,,,,docs/analysis/functions/game-inventory.md,destroys every particle in the list at 0x6CCF30,2026-12-23
+0x555ED0,0x19150,GAME.BIN,576,fall_particles_update,named,inferred,,,,,docs/analysis/functions/game-inventory.md,the frame update passes it the wind as a vector,2026-12-23
+0x556F10,0x1A190,GAME.BIN,172,ambient_sounds_update,named,observed,,,,,docs/analysis/functions/game-inventory.md,updates each entry of the positioned sound list at 0x6CD5C8,2026-12-23
+0x5570E0,0x1A360,GAME.BIN,488,ambient_sounds_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads data/sound/se/co_%02d,2026-12-23
+0x5572D0,0x1A550,GAME.BIN,264,ambient_sound_update,named,observed,,,,,docs/analysis/functions/game-inventory.md,restarts a timed sound or moves a looping one,2026-12-23
+0x557510,0x1A790,GAME.BIN,1872,surface_from_face_attr,named,observed,,,,,docs/analysis/functions/game-inventory.md,turns a course face attribute into a surface id; attributes 5 and 13 add a random part,2026-12-23
+0x559400,0x1C680,GAME.BIN,1936,game_overlay_start,named,observed,,,,,docs/analysis/functions/game-inventory.md,SYSTEM.BIN 0x22E380 loads game.bin and calls it; sets up the round options,2026-12-23
+0x55B830,0x1EAB0,GAME.BIN,248,round_is_finished,named,observed,,,,,docs/analysis/functions/game-inventory.md,"holes played, or in VS modes a lead larger than the holes left",2026-12-23
+0x55D860,0x20AE0,GAME.BIN,1084,net_connection_error_check,named,inferred,,,,,docs/analysis/functions/game-inventory.md,shows the connection error and opponent left messages,2026-12-23
+0x55DF50,0x211D0,GAME.BIN,868,round_change_sequence,named,observed,,,,,docs/analysis/functions/game-inventory.md,logs ChangeSequence with the new state,2026-12-23
+0x560C70,0x23EF0,GAME.BIN,16284,round_state_standby,named,inferred,,,,,docs/analysis/functions/game-inventory.md,logs game standby; handles the time before a swing,2026-12-23
+0x564C10,0x27E90,GAME.BIN,3188,round_state_swing,named,inferred,,,,,docs/analysis/functions/game-inventory.md,logs game swing and swing init finish,2026-12-23
+0x568B90,0x2BE10,GAME.BIN,144,bgm_sequence_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads snd/bgm/%s_sq.xb,2026-12-23
+0x568C20,0x2BEA0,GAME.BIN,160,bgm_bank_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads snd/bgm/%s_bd.xb,2026-12-23
+0x56B3A0,0x2E620,GAME.BIN,2568,default_txt_parse,named,observed,,,,,docs/analysis/functions/game-inventory.md,reads ../default.txt,2026-12-23
+0x570AE0,0x33D60,GAME.BIN,248,cups_unload,named,observed,,,,,docs/analysis/functions/game-inventory.md,"frees every cup's collision, models and textures",2026-12-23
+0x570BE0,0x33E60,GAME.BIN,184,cups_set,named,observed,,,,,docs/analysis/functions/game-inventory.md,replaces the cups with up to the limit at 0x688530 and loads them,2026-12-23
+0x570CB0,0x33F30,GAME.BIN,13756,cups_load,named,observed,,,,,docs/analysis/functions/game-inventory.md,loads cup models and textures,2026-12-23
+0x575300,0x38580,GAME.BIN,244,course_test_sphere,named,inferred,,,,,docs/analysis/functions/game-inventory.md,tests the course and each cup; one caller passes a radius,2026-12-23
+0x575400,0x38680,GAME.BIN,244,course_test_line,named,observed,,,,,docs/analysis/functions/game-inventory.md,tests a line against the course and each cup,2026-12-23
+0x575630,0x388B0,GAME.BIN,44,course_model_update_if_on,named,observed,,,,,docs/analysis/functions/game-inventory.md,calls course_model_update unless 0x6CDA3C is set,2026-12-23
+0x575660,0x388E0,GAME.BIN,1168,cups_draw,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"queues each cup's models, faded by camera distance",2026-12-23
+0x578710,0x3B990,GAME.BIN,1496,player_load_models,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads the golfer's mdl and mtl files,2026-12-23
+0x57ABB0,0x3DE30,GAME.BIN,360,player_load_clubs,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads pc/pc%02d/club/cl%02d.xb,2026-12-23
+0x57AFB0,0x3E230,GAME.BIN,72,club_class_get,named,observed,,,,,docs/analysis/functions/game-inventory.md,"0 for clubs 0-3, 1 for 4-12, 2 for the putter",2026-12-23
+0x57B050,0x3E2D0,GAME.BIN,224,player_find_bones,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"looks up the head, spine, thigh, calf and foot bones",2026-12-23
+0x587CB0,0x4AF30,GAME.BIN,68,score_hole_record_get,named,observed,,,,,docs/analysis/functions/game-inventory.md,address of a player's record for the current hole; 0x28 bytes a hole,2026-12-23
+0x58DC70,0x50EF0,GAME.BIN,1936,ball_models_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads pc/ball/ball.xb,2026-12-23
+0x58E6B0,0x51930,GAME.BIN,908,vs_score_voice_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,picks a VS voice line from the current lead,2026-12-23
+0x5909F0,0x53C70,GAME.BIN,84,player_find_by_id,named,observed,,,,,docs/analysis/functions/game-inventory.md,searches the player list for id at +0x1154,2026-12-23
+0x593E00,0x57080,GAME.BIN,536,debug_menu_draw_course,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"page with course, hole, season, tee and mirror",2026-12-23
+0x5958F0,0x58B70,GAME.BIN,1792,debug_menu_draw_round,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"page with wind, cup, weather, character, club set and ball",2026-12-23
+0x5963A0,0x59620,GAME.BIN,200,debug_menu_draw_next,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"page with next, again, restart and hole out",2026-12-23
+0x596FC0,0x5A240,GAME.BIN,328,debug_menu_draw_sound,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"page with sound block, bank, number and pitch",2026-12-23
+0x5976F0,0x5A970,GAME.BIN,660,debug_menu_draw_voice,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"page with voice, guts and camera numbers",2026-12-23
+0x597990,0x5AC10,GAME.BIN,624,scene_object_init,named,observed,,,,,docs/analysis/functions/game-inventory.md,constructor for object table 0x1F47F0; adds itself to the list,2026-12-23
+0x597D40,0x5AFC0,GAME.BIN,76,scene_object_link,named,observed,,,,,docs/analysis/functions/game-inventory.md,links an object into the list at 0x6CEBF8,2026-12-23
+0x599A80,0x5CD00,GAME.BIN,4084,scene_objects_build_bounds,named,inferred,,,,,docs/analysis/functions/game-inventory.md,measures the bounds of all scene objects after a hole loads,2026-12-23
+0x59AB80,0x5DE00,GAME.BIN,148,scene_objects_clear,named,observed,,,,,docs/analysis/functions/game-inventory.md,destroys the whole list and frees its tables,2026-12-23
+0x59D2C0,0x60540,GAME.BIN,808,weather_set,named,observed,,,,,docs/analysis/functions/game-inventory.md,"sets the hole's weather, light, looping sound and falling particles",2026-12-23
+0x59D600,0x60880,GAME.BIN,80,weather_is_snow_here,named,inferred,,,,,docs/analysis/functions/game-inventory.md,weather 2 and 3 become 4 and 5 where the course and season table is set,2026-12-23
+0x5CC4B0,0x8F730,GAME.BIN,576,caddie_load_model,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads cy/mdl%02d%d.xb,2026-12-23
+0x5CC720,0x8F9A0,GAME.BIN,2832,caddie_load_animations,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads cy/ani%02d.xb,2026-12-23
+0x5CE4B0,0x91730,GAME.BIN,348,caddie_load_voice,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads cy/se%02d%d%d.xb,2026-12-23
+0x5E39F0,0xA6C70,GAME.BIN,68,camera_matrix_set,named,inferred,,,,,docs/analysis/functions/game-inventory.md,stores a 4x4 matrix twice in the object at 0x6CFBE0,2026-12-23
+0x5E3A40,0xA6CC0,GAME.BIN,8,camera_fov_set,named,inferred,,,,,docs/analysis/functions/game-inventory.md,stores the view angle in degrees at +0x410,2026-12-23
+0x5E99E0,0xACC60,GAME.BIN,532,creature_init_models,named,observed,,,,,docs/analysis/functions/game-inventory.md,builds a creature's models from the manager at 0x6CFE00; logs creature(id) model not found,2026-12-23
+0x5EA3E0,0xAD660,GAME.BIN,1292,effects_init,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads game/efct.xb,2026-12-23
+0x5EB1A0,0xAE420,GAME.BIN,168,effects_clear,named,observed,,,,,docs/analysis/functions/game-inventory.md,removes each effect in the list at +0x20,2026-12-23
+0x6061D0,0xC9450,GAME.BIN,268,hud_message_all,named,observed,,,,,docs/analysis/functions/game-inventory.md,sends a message to every HUD element,2026-12-23
+0x6062E0,0xC9560,GAME.BIN,108,hud_has_element,named,observed,,,,,docs/analysis/functions/game-inventory.md,true when an element of the given type is in the list,2026-12-23
+0x606350,0xC95D0,GAME.BIN,364,hud_message,named,observed,,,,,docs/analysis/functions/game-inventory.md,sends a message to one HUD element type and returns its answer,2026-12-23
+0x65EF70,0x1221F0,GAME.BIN,1032,bspline_eval,named,observed,,,,,docs/analysis/functions/game-inventory.md,cubic B-spline value with special weights for the first two spans,2026-12-23
+0x65F380,0x122600,GAME.BIN,2672,bspline_fit,named,inferred,,,,,docs/analysis/functions/game-inventory.md,"solves a system with 4 on the diagonal, as for cubic B-spline control points",2026-12-23
+0x660590,0x123810,GAME.BIN,248,flag_model_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads data flag models,2026-12-23
+0x662190,0x125410,GAME.BIN,5764,results_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads result/common.xb and the results cameras,2026-12-23
+0x67E2A0,0x141520,GAME.BIN,532,results_award_voice_load,named,inferred,,,,,docs/analysis/functions/game-inventory.md,loads the pc_honor and ca_honor voices,2026-12-23
+0x100220,,SCUS_974.01,,crt_exit_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ExitThread: system call 0x23,2026-12-23
+0x103190,,SCUS_974.01,,dma_wait_done,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"loops until the channel stops; ""libdma: sync timeout""",2026-12-23
+0x103200,,SCUS_974.01,,dma_wait_address,named,observed,,,,,docs/analysis/functions/hardware-functions.md,loops until the channel passes an address,2026-12-23
+0x103288,,SCUS_974.01,,dma_fix_address,named,observed,,,,,docs/analysis/functions/hardware-functions.md,converts a scratchpad address for DMA,2026-12-23
+0x1032E8,,SCUS_974.01,,dma_get_chan,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaGetChan: returns channel register base 0 to 9,2026-12-23
+0x103310,,SCUS_974.01,,dma_reset,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaReset: clears every channel and the DMA status,2026-12-23
+0x1033F0,,SCUS_974.01,,dma_put_env,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaPutEnv: writes the DMA control registers from a struct,2026-12-23
+0x1035C8,,SCUS_974.01,,dma_get_env,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaGetEnv: copies the saved struct back,2026-12-23
+0x103600,,SCUS_974.01,,dma_put_stall_addr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaPutStallAddr: writes register 0x1000E060,2026-12-23
+0x103618,,SCUS_974.01,,dma_send,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaSend: starts a source chain,2026-12-23
+0x103680,,SCUS_974.01,,dma_send_n,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaSendN: starts a normal send,2026-12-23
+0x1036F8,,SCUS_974.01,,dma_send_i,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaSendI: starts an interleaved send,2026-12-23
+0x103770,,SCUS_974.01,,dma_recv,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaRecv: starts a destination chain,2026-12-23
+0x1037B8,,SCUS_974.01,,dma_recv_n,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaRecvN: starts a normal receive,2026-12-23
+0x103838,,SCUS_974.01,,dma_recv_i,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaRecvI: starts an interleaved receive,2026-12-23
+0x1038B8,,SCUS_974.01,,dma_sync,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceDmaSync: waits for, or polls, a channel",2026-12-23
+0x1038F0,,SCUS_974.01,,dma_watch,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceDmaWatch: waits for, or polls, a channel address",2026-12-23
+0x103928,,SCUS_974.01,,dma_pause,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaPause: suspends DMA and clears the start bit,2026-12-23
+0x1039C0,,SCUS_974.01,,dma_restart,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDmaRestart: restores a channel control value,2026-12-23
+0x103A00,,SCUS_974.01,,kernel_rfu000,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RFU000: system call 0x0,2026-12-23
+0x103A10,,SCUS_974.01,,kernel_reset_ee,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ResetEE: system call 0x1,2026-12-23
+0x103A20,,SCUS_974.01,,gs_set_crt,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetGsCrt: system call 0x2,2026-12-23
+0x103A30,,SCUS_974.01,,kernel_rfu003,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RFU003: system call 0x3,2026-12-23
+0x103A40,,SCUS_974.01,,kernel_exit_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _Exit: system call 0x4,2026-12-23
+0x103A50,,SCUS_974.01,,kernel_resume_intr_dispatch,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ResumeIntrDispatch: system call 0x5,2026-12-23
+0x103A60,,SCUS_974.01,,kernel_load_exec_ps2_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _LoadExecPS2: system call 0x6,2026-12-23
+0x103A70,,SCUS_974.01,,kernel_exec_ps2_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _ExecPS2: system call 0x7,2026-12-23
+0x103A80,,SCUS_974.01,,kernel_resume_t3_intr_dispatch,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ResumeT3IntrDispatch: system call 0x8,2026-12-23
+0x103A90,,SCUS_974.01,,kernel_rfu009,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RFU009: system call 0x9,2026-12-23
+0x103AA0,,SCUS_974.01,,kernel_add_sbus_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony AddSbusIntcHandler: system call 0xa,2026-12-23
+0x103AB0,,SCUS_974.01,,kernel_remove_sbus_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RemoveSbusIntcHandler: system call 0xb,2026-12-23
+0x103AC0,,SCUS_974.01,,kernel_interrupt2_iop,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Interrupt2Iop: system call 0xc,2026-12-23
+0x103AD0,,SCUS_974.01,,kernel_set_vtlb_refill_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetVTLBRefillHandler: system call 0xd,2026-12-23
+0x103AE0,,SCUS_974.01,,kernel_set_v_common_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetVCommonHandler: system call 0xe,2026-12-23
+0x103AF0,,SCUS_974.01,,kernel_set_v_interrupt_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetVInterruptHandler: system call 0xf,2026-12-23
+0x103B00,,SCUS_974.01,,kernel_add_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony AddIntcHandler: system call 0x10,2026-12-23
+0x103B10,,SCUS_974.01,,kernel_add_intc_handler_103b10,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony AddIntcHandler: system call 0x10,2026-12-23
+0x103B20,,SCUS_974.01,,kernel_remove_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RemoveIntcHandler: system call 0x11,2026-12-23
+0x103B30,,SCUS_974.01,,kernel_add_dmac_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony AddDmacHandler: system call 0x12,2026-12-23
+0x103B40,,SCUS_974.01,,kernel_add_dmac_handler_103b40,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony AddDmacHandler: system call 0x12,2026-12-23
+0x103B50,,SCUS_974.01,,kernel_remove_dmac_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RemoveDmacHandler: system call 0x13,2026-12-23
+0x103B60,,SCUS_974.01,,kernel_enable_intc_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _EnableIntc: system call 0x14,2026-12-23
+0x103B70,,SCUS_974.01,,kernel_disable_intc_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _DisableIntc: system call 0x15,2026-12-23
+0x103B80,,SCUS_974.01,,kernel_enable_dmac_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _EnableDmac: system call 0x16,2026-12-23
+0x103B90,,SCUS_974.01,,kernel_disable_dmac_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _DisableDmac: system call 0x17,2026-12-23
+0x103BA0,,SCUS_974.01,,timer_set_alarm,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetAlarm: system call 0xfc,2026-12-23
+0x103BB0,,SCUS_974.01,,timer_release_alarm,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ReleaseAlarm: system call 0xfd,2026-12-23
+0x103BC0,,SCUS_974.01,,kernel_i_enable_intc_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iEnableIntc: system call -0x1a,2026-12-23
+0x103BD0,,SCUS_974.01,,kernel_i_disable_intc_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iDisableIntc: system call -0x1b,2026-12-23
+0x103BE0,,SCUS_974.01,,kernel_i_enable_dmac_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iEnableDmac: system call -0x1c,2026-12-23
+0x103BF0,,SCUS_974.01,,kernel_i_disable_dmac_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iDisableDmac: system call -0x1d,2026-12-23
+0x103C00,,SCUS_974.01,,timer_i_set_alarm,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iSetAlarm: system call -0xfe,2026-12-23
+0x103C10,,SCUS_974.01,,timer_i_release_alarm,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iReleaseAlarm: system call -0xff,2026-12-23
+0x103C20,,SCUS_974.01,,kernel_create_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony CreateThread: system call 0x20,2026-12-23
+0x103C30,,SCUS_974.01,,kernel_delete_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DeleteThread: system call 0x21,2026-12-23
+0x103C40,,SCUS_974.01,,kernel_start_thread_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _StartThread: system call 0x22,2026-12-23
+0x103C50,,SCUS_974.01,,kernel_exit_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ExitThread: system call 0x23,2026-12-23
+0x103C60,,SCUS_974.01,,kernel_exit_delete_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ExitDeleteThread: system call 0x24,2026-12-23
+0x103C70,,SCUS_974.01,,kernel_terminate_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony TerminateThread: system call 0x25,2026-12-23
+0x103C80,,SCUS_974.01,,kernel_i_terminate_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iTerminateThread: system call -0x26,2026-12-23
+0x103C90,,SCUS_974.01,,kernel_disable_dispatch_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DisableDispatchThread: system call 0x27,2026-12-23
+0x103CA0,,SCUS_974.01,,kernel_enable_dispatch_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EnableDispatchThread: system call 0x28,2026-12-23
+0x103CB0,,SCUS_974.01,,kernel_change_thread_priority,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ChangeThreadPriority: system call 0x29,2026-12-23
+0x103CC0,,SCUS_974.01,,kernel_i_change_thread_priority,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iChangeThreadPriority: system call -0x2a,2026-12-23
+0x103CD0,,SCUS_974.01,,kernel_rotate_thread_ready_queue,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RotateThreadReadyQueue: system call 0x2b,2026-12-23
+0x103CE0,,SCUS_974.01,,kernel_i_rotate_thread_ready_queue_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iRotateThreadReadyQueue: system call -0x2c,2026-12-23
+0x103CF0,,SCUS_974.01,,kernel_release_wait_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ReleaseWaitThread: system call 0x2d,2026-12-23
+0x103D00,,SCUS_974.01,,kernel_i_release_wait_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iReleaseWaitThread: system call -0x2e,2026-12-23
+0x103D10,,SCUS_974.01,,kernel_get_thread_id,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetThreadId: system call 0x2f,2026-12-23
+0x103D20,,SCUS_974.01,,kernel_refer_thread_status,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ReferThreadStatus: system call 0x30,2026-12-23
+0x103D30,,SCUS_974.01,,kernel_i_refer_thread_status,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iReferThreadStatus: system call -0x31,2026-12-23
+0x103D40,,SCUS_974.01,,kernel_sleep_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SleepThread: system call 0x32,2026-12-23
+0x103D50,,SCUS_974.01,,kernel_wakeup_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony WakeupThread: system call 0x33,2026-12-23
+0x103D60,,SCUS_974.01,,kernel_i_wakeup_thread_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iWakeupThread: system call -0x34,2026-12-23
+0x103D70,,SCUS_974.01,,kernel_cancel_wakeup_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony CancelWakeupThread: system call 0x35,2026-12-23
+0x103D80,,SCUS_974.01,,kernel_i_cancel_wakeup_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iCancelWakeupThread: system call -0x36,2026-12-23
+0x103D90,,SCUS_974.01,,kernel_suspend_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SuspendThread: system call 0x37,2026-12-23
+0x103DA0,,SCUS_974.01,,kernel_i_suspend_thread_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _iSuspendThread: system call -0x38,2026-12-23
+0x103DB0,,SCUS_974.01,,kernel_resume_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ResumeThread: system call 0x39,2026-12-23
+0x103DC0,,SCUS_974.01,,kernel_i_resume_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iResumeThread: system call -0x3a,2026-12-23
+0x103DD0,,SCUS_974.01,,kernel_rfu059,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RFU059: system call 0x3b,2026-12-23
+0x103DE0,,SCUS_974.01,,kernel_setup_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetupThread: system call 0x3c,2026-12-23
+0x103DF0,,SCUS_974.01,,kernel_setup_heap,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetupHeap: system call 0x3d,2026-12-23
+0x103E00,,SCUS_974.01,,kernel_end_of_heap,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EndOfHeap: system call 0x3e,2026-12-23
+0x103E10,,SCUS_974.01,,kernel_rfu063,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RFU063: system call 0x3f,2026-12-23
+0x103E20,,SCUS_974.01,,kernel_create_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony CreateSema: system call 0x40,2026-12-23
+0x103E30,,SCUS_974.01,,kernel_delete_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DeleteSema: system call 0x41,2026-12-23
+0x103E40,,SCUS_974.01,,kernel_signal_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SignalSema: system call 0x42,2026-12-23
+0x103E50,,SCUS_974.01,,kernel_i_signal_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iSignalSema: system call -0x43,2026-12-23
+0x103E60,,SCUS_974.01,,kernel_wait_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony WaitSema: system call 0x44,2026-12-23
+0x103E70,,SCUS_974.01,,kernel_poll_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony PollSema: system call 0x45,2026-12-23
+0x103E80,,SCUS_974.01,,kernel_i_poll_sema,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iPollSema: system call -0x46,2026-12-23
+0x103E90,,SCUS_974.01,,kernel_refer_sema_status,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ReferSemaStatus: system call 0x47,2026-12-23
+0x103EA0,,SCUS_974.01,,kernel_i_refer_sema_status,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iReferSemaStatus: system call -0x48,2026-12-23
+0x103EB0,,SCUS_974.01,,kernel_rfu073,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony RFU073: system call 0x49,2026-12-23
+0x103EC0,,SCUS_974.01,,kernel_set_osd_config_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetOsdConfigParam: system call 0x4a,2026-12-23
+0x103ED0,,SCUS_974.01,,kernel_get_osd_config_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetOsdConfigParam: system call 0x4b,2026-12-23
+0x103EE0,,SCUS_974.01,,gs_get_h_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetGsHParam: system call 0x4c,2026-12-23
+0x103EF0,,SCUS_974.01,,gs_get_v_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetGsVParam: system call 0x4d,2026-12-23
+0x103F00,,SCUS_974.01,,gs_set_h_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetGsHParam: system call 0x4e,2026-12-23
+0x103F10,,SCUS_974.01,,gs_set_v_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetGsVParam: system call 0x4f,2026-12-23
+0x103F20,,SCUS_974.01,,kernel_rfu080,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU080: system call 0x50; reserved number, not called",2026-12-23
+0x103F30,,SCUS_974.01,,kernel_rfu081,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU081: system call 0x51; reserved number, not called",2026-12-23
+0x103F40,,SCUS_974.01,,kernel_rfu082,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU082: system call 0x52; reserved number, not called",2026-12-23
+0x103F50,,SCUS_974.01,,kernel_rfu083,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU083: system call -0x53; reserved number, not called",2026-12-23
+0x103F60,,SCUS_974.01,,kernel_rfu084,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU084: system call 0x54; reserved number, not called",2026-12-23
+0x103F70,,SCUS_974.01,,kernel_rfu085,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU085: system call -0x55; reserved number, not called",2026-12-23
+0x103F80,,SCUS_974.01,,kernel_rfu086,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU086: system call 0x56; reserved number, not called",2026-12-23
+0x103F90,,SCUS_974.01,,kernel_rfu087,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU087: system call 0x57; reserved number, not called",2026-12-23
+0x103FA0,,SCUS_974.01,,kernel_rfu088,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU088: system call -0x58; reserved number, not called",2026-12-23
+0x103FB0,,SCUS_974.01,,kernel_rfu089,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU089: system call 0x59; reserved number, not called",2026-12-23
+0x103FC0,,SCUS_974.01,,kernel_rfu090,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU090: system call -0x5a; reserved number, not called",2026-12-23
+0x103FD0,,SCUS_974.01,,kernel_rfu091,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony RFU091: system call 0x5b; reserved number, not called",2026-12-23
+0x103FE0,,SCUS_974.01,,kernel_enable_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EnableIntcHandler: system call 0x5c,2026-12-23
+0x103FF0,,SCUS_974.01,,kernel_i_enable_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iEnableIntcHandler: system call -0x5c,2026-12-23
+0x104000,,SCUS_974.01,,kernel_disable_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DisableIntcHandler: system call 0x5d,2026-12-23
+0x104010,,SCUS_974.01,,kernel_i_disable_intc_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iDisableIntcHandler: system call -0x5d,2026-12-23
+0x104020,,SCUS_974.01,,kernel_enable_dmac_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EnableDmacHandler: system call 0x5e,2026-12-23
+0x104030,,SCUS_974.01,,kernel_i_enable_dmac_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iEnableDmacHandler: system call -0x5e,2026-12-23
+0x104040,,SCUS_974.01,,kernel_disable_dmac_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DisableDmacHandler: system call 0x5f,2026-12-23
+0x104050,,SCUS_974.01,,kernel_i_disable_dmac_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iDisableDmacHandler: system call -0x5f,2026-12-23
+0x104060,,SCUS_974.01,,kernel_kseg0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony KSeg0: system call 0x60,2026-12-23
+0x104070,,SCUS_974.01,,kernel_enable_cache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EnableCache: system call 0x61,2026-12-23
+0x104080,,SCUS_974.01,,kernel_disable_cache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DisableCache: system call 0x62,2026-12-23
+0x104090,,SCUS_974.01,,kernel_get_cop0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetCop0: system call 0x63,2026-12-23
+0x1040A0,,SCUS_974.01,,kernel_flush_cache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony FlushCache: system call 0x64,2026-12-23
+0x1040B0,,SCUS_974.01,,kernel_cpu_config,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony CpuConfig: system call 0x66,2026-12-23
+0x1040C0,,SCUS_974.01,,kernel_i_get_cop0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iGetCop0: system call -0x67,2026-12-23
+0x1040D0,,SCUS_974.01,,kernel_i_flush_cache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iFlushCache: system call -0x68,2026-12-23
+0x1040E0,,SCUS_974.01,,kernel_i_cpu_config,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iCpuConfig: system call -0x6a,2026-12-23
+0x1040F0,,SCUS_974.01,,sif_stop_dma,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifStopDma: system call 0x6b,2026-12-23
+0x104100,,SCUS_974.01,,timer_set_cpu_timer_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetCPUTimerHandler: system call 0x6c,2026-12-23
+0x104110,,SCUS_974.01,,timer_set_cpu_timer,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetCPUTimer: system call 0x6d,2026-12-23
+0x104120,,SCUS_974.01,,kernel_set_osd_config_param2,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetOsdConfigParam2: system call 0x6e,2026-12-23
+0x104130,,SCUS_974.01,,kernel_get_osd_config_param2,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetOsdConfigParam2: system call 0x6f,2026-12-23
+0x104140,,SCUS_974.01,,gs_get_imr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GsGetIMR: system call 0x70,2026-12-23
+0x104150,,SCUS_974.01,,gs_i_get_imr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iGsGetIMR: system call -0x70,2026-12-23
+0x104160,,SCUS_974.01,,gs_put_imr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GsPutIMR: system call 0x71,2026-12-23
+0x104170,,SCUS_974.01,,gs_i_put_imr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iGsPutIMR: system call -0x71,2026-12-23
+0x104180,,SCUS_974.01,,kernel_set_pgif_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetPgifHandler: system call 0x72,2026-12-23
+0x104190,,SCUS_974.01,,gs_set_v_sync_flag,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetVSyncFlag: system call 0x73,2026-12-23
+0x1041A0,,SCUS_974.01,,kernel_set_syscall,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetSyscall: system call 0x74,2026-12-23
+0x1041B0,,SCUS_974.01,,debug_print_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _print: system call 0x75,2026-12-23
+0x1041C0,,SCUS_974.01,,sif_dma_stat,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifDmaStat: system call 0x76,2026-12-23
+0x1041D0,,SCUS_974.01,,sif_i_dma_stat,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony isceSifDmaStat: system call -0x76,2026-12-23
+0x1041E0,,SCUS_974.01,,sif_set_dma,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetDma: system call 0x77,2026-12-23
+0x1041F0,,SCUS_974.01,,sif_i_set_dma,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony isceSifSetDma: system call -0x77,2026-12-23
+0x104200,,SCUS_974.01,,sif_set_d_chain,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetDChain: system call 0x78,2026-12-23
+0x104210,,SCUS_974.01,,sif_i_set_d_chain,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony isceSifSetDChain: system call -0x78,2026-12-23
+0x104220,,SCUS_974.01,,sif_set_reg,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetReg: system call 0x79,2026-12-23
+0x104230,,SCUS_974.01,,sif_get_reg,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifGetReg: system call 0x7a,2026-12-23
+0x104240,,SCUS_974.01,,kernel_exec_osd_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _ExecOSD: system call 0x7b,2026-12-23
+0x104250,,SCUS_974.01,,debug_call,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Deci2Call: system call 0x7c,2026-12-23
+0x104260,,SCUS_974.01,,kernel_ps_mode,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony PSMode: system call 0x7d,2026-12-23
+0x104270,,SCUS_974.01,,kernel_machine_type,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony MachineType: system call 0x7e,2026-12-23
+0x104280,,SCUS_974.01,,kernel_get_memory_size,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetMemorySize: system call 0x7f,2026-12-23
+0x104290,,SCUS_974.01,,kernel_init_tlb_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _InitTLB: system call 0x82,2026-12-23
+0x1042B0,,SCUS_974.01,,gs_v_sync,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony VSync: waits for the vertical blank interrupt flag,2026-12-23
+0x104340,,SCUS_974.01,,gs_v_sync2,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony VSync2: as 0x1042B0, also returns the GS status through SetVSyncFlag",2026-12-23
+0x104520,,SCUS_974.01,,libc_sbrk,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sbrk: grows the heap up to EndOfHeap,2026-12-23
+0x104670,,SCUS_974.01,,kernel_sync_dcache_raw,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony _SyncDCache: cache op 0x14 over a range,2026-12-23
+0x104718,,SCUS_974.01,,kernel_sync_dcache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SyncDCache: aligns to 64 bytes and calls 0x104670,2026-12-23
+0x104798,,SCUS_974.01,,kernel_i_sync_dcache,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony iSyncDCache: as SyncDCache without the interrupt guard,2026-12-23
+0x1047B0,,SCUS_974.01,,kernel_invalid_dcache_raw,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony _InvalidDCache: cache op 0x16 over a range,2026-12-23
+0x104858,,SCUS_974.01,,kernel_invalid_dcache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony InvalidDCache: aligns to 64 bytes and calls 0x1047B0,2026-12-23
+0x1048D8,,SCUS_974.01,,kernel_i_invalid_dcache,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony iInvalidDCache: as InvalidDCache without the interrupt guard,2026-12-23
+0x1048F0,,SCUS_974.01,,kernel_query_intr_context,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony QueryIntrContext: returns the inverted interrupt-enable bit,2026-12-23
+0x104900,,SCUS_974.01,,kernel_disable_intc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DisableIntc: wraps system call 0x15 with interrupts off,2026-12-23
+0x104968,,SCUS_974.01,,kernel_enable_intc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EnableIntc: wraps system call 0x14 with interrupts off,2026-12-23
+0x1049D0,,SCUS_974.01,,kernel_disable_dmac,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DisableDmac: wraps system call 0x17 with interrupts off,2026-12-23
+0x104A38,,SCUS_974.01,,kernel_enable_dmac,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EnableDmac: wraps system call 0x16 with interrupts off,2026-12-23
+0x104AA0,,SCUS_974.01,,kernel_i_enable_intc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iEnableIntc: wraps system call -0x1a,2026-12-23
+0x104AC0,,SCUS_974.01,,kernel_i_disable_intc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iDisableIntc: wraps system call -0x1b,2026-12-23
+0x104AE0,,SCUS_974.01,,kernel_i_enable_dmac,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iEnableDmac: wraps system call -0x1c,2026-12-23
+0x104B00,,SCUS_974.01,,kernel_i_disable_dmac,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iDisableDmac: wraps system call -0x1d,2026-12-23
+0x104B20,,SCUS_974.01,,kernel_top_thread,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony topThread: thread named SceKerneltopThread; runs queued wake-ups,2026-12-23
+0x104BF8,,SCUS_974.01,,kernel_init_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony InitThread: creates the thread named SceKerneltopThread,2026-12-23
+0x104CE8,,SCUS_974.01,,kernel_i_wakeup_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iWakeupThread: system call -0x34 or queue command 0,2026-12-23
+0x104D80,,SCUS_974.01,,kernel_i_rotate_thread_ready_queue,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony iRotateThreadReadyQueue: queue command 1,2026-12-23
+0x104E00,,SCUS_974.01,,kernel_i_suspend_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iSuspendThread: system call -0x38 or queue command 2,2026-12-23
+0x104E98,,SCUS_974.01,,kernel_delay_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DelayThread: semaphore named SceKernelDelayThread,2026-12-23
+0x104F60,,SCUS_974.01,,kernel_start_thread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony StartThread: clears a dormant thread's saved registers, then starts it",2026-12-23
+0x105100,,SCUS_974.01,,debug_open,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2Open: Deci2Call 1,2026-12-23
+0x105148,,SCUS_974.01,,debug_close,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2Close: Deci2Call 2,2026-12-23
+0x105170,,SCUS_974.01,,debug_req_send,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2ReqSend: Deci2Call 3,2026-12-23
+0x1051A0,,SCUS_974.01,,debug_poll,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2Poll: Deci2Call 4,2026-12-23
+0x105220,,SCUS_974.01,,debug_ex_send,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceDeci2ExSend: Deci2Call -5, made on the TTY write event",2026-12-23
+0x105258,,SCUS_974.01,,debug_ex_recv,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceDeci2ExRecv: Deci2Call -6, made on the TTY read event",2026-12-23
+0x105290,,SCUS_974.01,,debug_ex_req_send,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2ExReqSend: Deci2Call -7,2026-12-23
+0x1052C0,,SCUS_974.01,,debug_ex_lock,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2ExLock: Deci2Call -8,2026-12-23
+0x1052E8,,SCUS_974.01,,debug_ex_un_lock,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDeci2ExUnLock: Deci2Call -9,2026-12-23
+0x105310,,SCUS_974.01,,debug_kputs,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony kputs: Deci2Call 0x10,2026-12-23
+0x105880,,SCUS_974.01,,debug_serial_putc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,waits for and writes the serial port,2026-12-23
+0x106B08,,SCUS_974.01,,debug_library_printf,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePrintf: prints most library error strings,2026-12-23
+0x106C38,,SCUS_974.01,,sif_get_sreg,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifGetSreg: reads the software register table,2026-12-23
+0x106C50,,SCUS_974.01,,sif_set_sreg,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetSreg: writes the software register table,2026-12-23
+0x106C80,,SCUS_974.01,,sif_init_cmd,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifInitCmd: sets up command DMA with the second processor,2026-12-23
+0x106F00,,SCUS_974.01,,sif_exit_cmd,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifExitCmd: removes the DMA channel 5 handler,2026-12-23
+0x106F38,,SCUS_974.01,,sif_set_cmdbuffer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetCmdBuffer: sets the user command table,2026-12-23
+0x106F50,,SCUS_974.01,,sif_set_sys_cmdbuffer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetSysCmdBuffer: sets the system command table,2026-12-23
+0x106F68,,SCUS_974.01,,sif_add_cmd_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifAddCmdHandler: stores a command handler,2026-12-23
+0x106FE0,,SCUS_974.01,,sif_remove_cmd_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifRemoveCmdHandler: clears a command handler,2026-12-23
+0x107030,,SCUS_974.01,,sif_send_cmd_common,named,observed,,,,,docs/analysis/functions/hardware-functions.md,builds and sends a command packet,2026-12-23
+0x107168,,SCUS_974.01,,sif_send_cmd,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSendCmd: calls 0x107030,2026-12-23
+0x1071A8,,SCUS_974.01,,sif_i_send_cmd,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony isceSifSendCmd: calls 0x107030 from interrupts,2026-12-23
+0x1071E8,,SCUS_974.01,,sif_cmd_interrupt,named,observed,,,,,docs/analysis/functions/hardware-functions.md,DMA channel 5 handler added by 0x106C80,2026-12-23
+0x107330,,SCUS_974.01,,kernel_write_back_dcache,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifWriteBackDCache: writes back cache lines over a range,2026-12-23
+0x1073E0,,SCUS_974.01,,sif_init_rpc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifInitRpc: sets up remote calls,2026-12-23
+0x107580,,SCUS_974.01,,sif_exit_rpc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifExitRpc: undoes 0x1073E0,2026-12-23
+0x1078C0,,SCUS_974.01,,sif_get_other_data,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifGetOtherData: semaphore SceSifrpcGod,2026-12-23
+0x107B88,,SCUS_974.01,,sif_bind_rpc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifBindRpc: semaphore SceSifrpcBind,2026-12-23
+0x107D68,,SCUS_974.01,,sif_call_rpc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifCallRpc: semaphore SceSifrpcCall,2026-12-23
+0x107F68,,SCUS_974.01,,sif_check_stat_rpc,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifCheckStatRpc: returns whether a call is still running,2026-12-23
+0x107FA8,,SCUS_974.01,,sif_set_rpc_queue,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetRpcQueue: initialises a queue for this thread,2026-12-23
+0x108040,,SCUS_974.01,,sif_register_rpc,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifRegisterRpc: adds a server to a queue,2026-12-23
+0x108110,,SCUS_974.01,,sif_remove_rpc,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifRemoveRpc: removes a server,2026-12-23
+0x1081A8,,SCUS_974.01,,sif_remove_rpc_queue,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifRemoveRpcQueue: removes a queue,2026-12-23
+0x108238,,SCUS_974.01,,sif_get_next_request,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifGetNextRequest: takes the next request,2026-12-23
+0x108290,,SCUS_974.01,,sif_exec_request,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifExecRequest: runs a request,2026-12-23
+0x108458,,SCUS_974.01,,sif_rpc_loop,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifRpcLoop: endless request loop,2026-12-23
+0x108CA8,,SCUS_974.01,,file_library_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,adds the file command handlers,2026-12-23
+0x108F40,,SCUS_974.01,,file_fs_reset,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceFsReset: forgets the file service binding,2026-12-23
+0x1091A8,,SCUS_974.01,,file_open,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceOpen: semaphore SceStdioOpenSema,2026-12-23
+0x109438,,SCUS_974.01,,file_close,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceClose: semaphore SceStdioCloseSema,2026-12-23
+0x1095B0,,SCUS_974.01,,file_lseek,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceLseek: semaphore SceStdioLseekSema,2026-12-23
+0x1097F0,,SCUS_974.01,,file_read,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceRead: semaphore SceStdioReadSema,2026-12-23
+0x109A60,,SCUS_974.01,,file_write,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceWrite: semaphore SceStdioWriteSema,2026-12-23
+0x109D20,,SCUS_974.01,,file_ioctl,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceIoctl: semaphore SceStdioIoctlSema,2026-12-23
+0x10A0A8,,SCUS_974.01,,file_ioctl2,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceIoctl2: semaphore SceStdioIoctl2Sema,2026-12-23
+0x10A460,,SCUS_974.01,,file_mkdir,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMkdir: semaphore SceStdioMkdirSema,2026-12-23
+0x10A638,,SCUS_974.01,,file_format,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceFormat: semaphore SceStdioFormatSema,2026-12-23
+0x10A8B8,,SCUS_974.01,,file_add_drv,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceAddDrv: semaphore SceStdioAddDrvSema,2026-12-23
+0x10AAD0,,SCUS_974.01,,file_dclose,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDclose: semaphore SceStdioDcloseSema,2026-12-23
+0x10AC38,,SCUS_974.01,,file_dread,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDread: semaphore SceStdioDreadSema,2026-12-23
+0x10AD90,,SCUS_974.01,,file_getstat,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGetstat: semaphore SceStdioGetstatSema,2026-12-23
+0x10AF48,,SCUS_974.01,,file_chstat,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceChstat: semaphore SceStdioChstatSema,2026-12-23
+0x10B198,,SCUS_974.01,,file_rename,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceRename: semaphore SceStdioRenameSema,2026-12-23
+0x10B3C0,,SCUS_974.01,,file_sync,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSync: semaphore SceStdioSyncSema,2026-12-23
+0x10B570,,SCUS_974.01,,file_mount,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMount: semaphore SceStdioMountSema,2026-12-23
+0x10B810,,SCUS_974.01,,file_lseek64,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceLseek64: semaphore SceStdioLseek64Sema,2026-12-23
+0x10BA50,,SCUS_974.01,,file_devctl,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceDevctl: semaphore SceStdioDevctlSema,2026-12-23
+0x10BCF8,,SCUS_974.01,,file_symlink,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSymlink: semaphore SceStdioSymlinkSema,2026-12-23
+0x10BEF0,,SCUS_974.01,,file_readlink,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceReadlink: semaphore SceStdioReadlinkSema,2026-12-23
+0x10C0D0,,SCUS_974.01,,iop_init_iop_heap,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifInitIopHeap: binds service 0x80000003,2026-12-23
+0x10C158,,SCUS_974.01,,iop_alloc_iop_heap,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifAllocIopHeap: service 0x80000003 call 1,2026-12-23
+0x10C1C8,,SCUS_974.01,,iop_alloc_sys_memory,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifAllocSysMemory: service 0x80000003 call 4,2026-12-23
+0x10C248,,SCUS_974.01,,iop_free_sys_memory,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifFreeSysMemory: service 0x80000003 call 2,2026-12-23
+0x10C2C0,,SCUS_974.01,,iop_free_iop_heap,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifFreeIopHeap: calls 0x10C248,2026-12-23
+0x10C440,,SCUS_974.01,,iop_query_max_free_mem_size,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceSifQueryMaxFreeMemSize: printed as ""max"" in ""iop heap total/max""",2026-12-23
+0x10C4B0,,SCUS_974.01,,iop_query_total_free_mem_size,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceSifQueryTotalFreeMemSize: printed as ""total"" in ""iop heap total/max""",2026-12-23
+0x10C620,,SCUS_974.01,,iop_bind_loader,named,observed,,,,,docs/analysis/functions/hardware-functions.md,binds service 0x80000006,2026-12-23
+0x10C7B0,,SCUS_974.01,,iop_load_file_reset,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifLoadFileReset: forgets the loader binding,2026-12-23
+0x10C9F0,,SCUS_974.01,,iop_stop_module,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifStopModule: service 0x80000006 call 7,2026-12-23
+0x10CBF8,,SCUS_974.01,,iop_unload_module,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifUnloadModule: service 0x80000006 call 8,2026-12-23
+0x10CC88,,SCUS_974.01,,iop_search_module_by_name,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSearchModuleByName: service 0x80000006 call 9,2026-12-23
+0x10CDD8,,SCUS_974.01,,iop_load_module_buffer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifLoadModuleBuffer: loads a module already in memory,2026-12-23
+0x10D020,,SCUS_974.01,,iop_load_module,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifLoadModule: loads a module by path,2026-12-24
+0x10D040,,SCUS_974.01,,iop_load_start_module,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifLoadStartModule: loads a module and stores its start result at the fourth argument,2026-12-24
+0x10D168,,SCUS_974.01,,iop_load_elf_part,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifLoadElfPart: loads one section of a program,2026-12-23
+0x10D188,,SCUS_974.01,,iop_load_elf,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifLoadElf: loads every section of a program,2026-12-23
+0x10D1B0,,SCUS_974.01,,iop_get_iop_addr,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifGetIopAddr: service 0x80000006 call 3,2026-12-23
+0x10D2A0,,SCUS_974.01,,iop_set_iop_addr,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSetIopAddr: service 0x80000006 call 2,2026-12-23
+0x10D380,,SCUS_974.01,,iop_reset_iop,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifResetIop: sends the reset command,2026-12-23
+0x10D4D8,,SCUS_974.01,,iop_is_alive_iop,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifIsAliveIop: tests a status bit,2026-12-23
+0x10D500,,SCUS_974.01,,iop_sync_iop,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifSyncIop: waits for the reset to finish,2026-12-23
+0x10D550,,SCUS_974.01,,iop_reboot_iop,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSifRebootIop: uses rom0:UDNL,2026-12-23
+0x10D748,,SCUS_974.01,,kernel_copy,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Copy: system call 0x5a,2026-12-23
+0x10D790,,SCUS_974.01,,kernel_get_entry_address,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetEntryAddress: system call 0x5b,2026-12-23
+0x10D7A0,,SCUS_974.01,,kernel_set_syscall_10d7a0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetSyscall: system call 0x74,2026-12-23
+0x10D878,,SCUS_974.01,,kernel_put_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony PutTLBEntry: system call 0x55,2026-12-23
+0x10D888,,SCUS_974.01,,kernel_i_put_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iPutTLBEntry: system call -0x55,2026-12-23
+0x10D898,,SCUS_974.01,,kernel_set_tlb_entry_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _SetTLBEntry: system call 0x56,2026-12-23
+0x10D8D8,,SCUS_974.01,,kernel_i_set_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iSetTLBEntry: system call -0x56,2026-12-23
+0x10D8E8,,SCUS_974.01,,kernel_get_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetTLBEntry: system call 0x57,2026-12-23
+0x10D8F8,,SCUS_974.01,,kernel_i_get_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iGetTLBEntry: system call -0x57,2026-12-23
+0x10D908,,SCUS_974.01,,kernel_probe_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ProbeTLBEntry: system call 0x58,2026-12-23
+0x10D918,,SCUS_974.01,,kernel_i_probe_tlb_entry,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony iProbeTLBEntry: system call -0x58,2026-12-23
+0x10D928,,SCUS_974.01,,kernel_expand_scratch_pad,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ExpandScratchPad: system call 0x59,2026-12-23
+0x10D938,,SCUS_974.01,,kernel_init_tlb,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony InitTLB: calls 0x10D978 on 32 MB machines,2026-12-23
+0x10D978,,SCUS_974.01,,kernel_init_tlb32_mb,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony InitTLB32MB: prints the TLB layout strings,2026-12-23
+0x10DB80,,SCUS_974.01,,kernel_tlb_refill_handler,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,installed by SetVTLBRefillHandler at 0x10D660,2026-12-23
+0x10DEE0,,SCUS_974.01,,kernel_d_intr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony DIntr: turns interrupts off and returns whether they were on,2026-12-23
+0x10DF30,,SCUS_974.01,,kernel_e_intr,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony EIntr: turns interrupts on,2026-12-23
+0x10DFB8,,SCUS_974.01,,kernel_copy_10dfb8,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Copy: system call 0x5a,2026-12-23
+0x10E040,,SCUS_974.01,,kernel_find_address,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony FindAddress: system call 0x83,2026-12-23
+0x10E188,,SCUS_974.01,,kernel_set_syscall_10e188,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetSyscall: system call 0x74,2026-12-23
+0x10E198,,SCUS_974.01,,kernel_library_init,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony InitLibKernel: called from the entry point; runs the library set-up and kernel patches,2026-12-23
+0x10E1F0,,SCUS_974.01,,kernel_set_syscall_10e1f0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetSyscall: system call 0x74,2026-12-23
+0x10E200,,SCUS_974.01,,kernel_copy_10e200,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Copy: system call 0x5a,2026-12-23
+0x10E248,,SCUS_974.01,,kernel_get_entry_address_10e248,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetEntryAddress: system call 0x5b,2026-12-23
+0x10E370,,SCUS_974.01,,kernel_copy_10e370,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Copy: system call 0x5a,2026-12-23
+0x10E3B0,,SCUS_974.01,,kernel_set_syscall_10e3b0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetSyscall: system call 0x74,2026-12-23
+0x10E4E0,,SCUS_974.01,,kernel_exec_ps2,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ExecPS2: wraps system call 0x7,2026-12-23
+0x10E550,,SCUS_974.01,,kernel_load_exec_ps2,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony LoadExecPS2: wraps system call 0x6,2026-12-23
+0x10E598,,SCUS_974.01,,kernel_exit,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Exit: wraps system call 0x4,2026-12-23
+0x10E5C0,,SCUS_974.01,,kernel_exec_osd,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony ExecOSD: wraps system call 0x7b,2026-12-23
+0x10E610,,SCUS_974.01,,kernel_set_syscall_10e610,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony SetSyscall: system call 0x74,2026-12-23
+0x10E620,,SCUS_974.01,,kernel_copy_10e620,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony Copy: system call 0x5a,2026-12-23
+0x10E668,,SCUS_974.01,,kernel_get_entry_address_10e668,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony GetEntryAddress: system call 0x5b,2026-12-23
+0x10E678,,SCUS_974.01,,timer_patch_kernel,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,installs the kernel patch at 0x80076000 when timer 3 is idle,2026-12-23
+0x10E750,,SCUS_974.01,,timer_write_uncached,named,observed,,,,,docs/analysis/functions/hardware-functions.md,writes one uncached register with interrupts off,2026-12-23
+0x10E7C0,,SCUS_974.01,,timer2_set_count,named,observed,,,,,docs/analysis/functions/hardware-functions.md,writes register 0x10001000,2026-12-23
+0x10E7D0,,SCUS_974.01,,timer2_set_mode,named,observed,,,,,docs/analysis/functions/hardware-functions.md,writes register 0x10001010,2026-12-23
+0x10E7E0,,SCUS_974.01,,timer2_set_compare,named,observed,,,,,docs/analysis/functions/hardware-functions.md,writes register 0x10001020,2026-12-23
+0x10E7F0,,SCUS_974.01,,timer_init_timer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony InitTimer: adds interrupt handler 11 and sets timer 2 up,2026-12-23
+0x10E948,,SCUS_974.01,,timer_end_timer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony EndTimer: removes the timer 2 interrupt handler,2026-12-23
+0x10EA00,,SCUS_974.01,,timer_get_timer_pre_scale_factor,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony GetTimerPreScaleFactor: returns the clock bits of timer 2,2026-12-23
+0x10EA30,,SCUS_974.01,,timer_start_timer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony StartTimer: sets the run bit of timer 2,2026-12-23
+0x10EAC0,,SCUS_974.01,,timer_stop_timer,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony StopTimer: clears the run bit of timer 2,2026-12-23
+0x10EB40,,SCUS_974.01,,timer_set_next_alarm,named,observed,,,,,docs/analysis/functions/hardware-functions.md,programs the next compare value of timer 2,2026-12-23
+0x10ED90,,SCUS_974.01,,timer2_interrupt,named,observed,,,,,docs/analysis/functions/hardware-functions.md,interrupt handler added by 0x10E7F0,2026-12-23
+0x10F038,,SCUS_974.01,,timer_i_get_timer_system_time,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony iGetTimerSystemTime: 64-bit time from timer 2,2026-12-23
+0x10F088,,SCUS_974.01,,timer_get_timer_system_time,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony GetTimerSystemTime: as 0x10F038 with interrupts off,2026-12-23
+0x119A18,,SCUS_974.01,,cdvd_callback,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdCallback: swaps the finished-command callback,2026-12-23
+0x119B68,,SCUS_974.01,,cdvd_search_file_common,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"prints ""Libcdvd bind err CdSearchFile""",2026-12-23
+0x119E68,,SCUS_974.01,,cdvd_search_file,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdSearchFile: calls 0x119B68,2026-12-23
+0x119FE0,,SCUS_974.01,,cdvd_drive_ready,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,N command 0xE; sceCdRead gives up when it returns 6,2026-12-23
+0x11A078,,SCUS_974.01,,cdvd_sync,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdSync: prints ""N cmd wait""",2026-12-23
+0x11A118,,SCUS_974.01,,cdvd_sync_s,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdSyncS: prints ""S cmd wait""",2026-12-23
+0x11A390,,SCUS_974.01,,cdvd_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdInit: prints ""CD_Init""",2026-12-23
+0x11A678,,SCUS_974.01,,cdvd_disk_ready_old,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdDiskReady: prints ""OLD DiskReady Call""",2026-12-23
+0x11A890,,SCUS_974.01,,cdvd_disk_ready,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdDiskReady: prints ""NEW DiskReady Call""",2026-12-23
+0x11AAB0,,SCUS_974.01,,cdvd_get_read_pos,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdGetReadPos: returns progress only while a read runs,2026-12-23
+0x11AAE0,,SCUS_974.01,,cdvd_read,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdRead: prints ""call cdread cmd""",2026-12-23
+0x11AD80,,SCUS_974.01,,cdvd_get_error,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdGetError: S command 4,2026-12-23
+0x11AE18,,SCUS_974.01,,cdvd_power_off,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdPowerOff: S command 0x21,2026-12-23
+0x11AED0,,SCUS_974.01,,cdvd_mmode,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdMmode: S command 0x22,2026-12-23
+0x11AFA0,,SCUS_974.01,,cdvd_chg_sys,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdChgSys: error string names it,2026-12-23
+0x11AFC8,,SCUS_974.01,,cdvd_read_clock,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceCdReadClock: S command 1, copies 8 bytes of clock data",2026-12-23
+0x11B088,,SCUS_974.01,,cdvd_st_init,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStInit: stream call through 0x11B400,2026-12-23
+0x11B0B8,,SCUS_974.01,,cdvd_st_start,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStStart: stream call 1,2026-12-23
+0x11B150,,SCUS_974.01,,cdvd_st_stop,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStStop: stream call 3,2026-12-23
+0x11B188,,SCUS_974.01,,cdvd_st_read,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStRead: log string names it,2026-12-23
+0x11B310,,SCUS_974.01,,cdvd_st_pause,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStPause: log string names it,2026-12-23
+0x11B360,,SCUS_974.01,,cdvd_st_resume,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStResume: log string names it,2026-12-23
+0x11B3B8,,SCUS_974.01,,cdvd_st_stat,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceCdStStat: log string names it,2026-12-23
+0x11B400,,SCUS_974.01,,cdvd_stream_command,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"prints ""call cdreadstm cmd""",2026-12-23
+0x1288D8,,SCUS_974.01,,gs_reset_graph,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsResetGraph: resets the GS and sets the video mode,2026-12-23
+0x128A68,,SCUS_974.01,,gs_get_g_param,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsGetGParam: returns the shared GS settings,2026-12-23
+0x128A78,,SCUS_974.01,,gs_reset_path,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceGsResetPath: resets VIF1, VU1 and GIF",2026-12-23
+0x128AE0,,SCUS_974.01,,gs_read_rom_version,named,observed,,,,,docs/analysis/functions/hardware-functions.md,reads rom0:ROMVER,2026-12-23
+0x128B80,,SCUS_974.01,,gs_get_dx_dy_offset_raw,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony _GetGsDxDyOffset: system call 0x80,2026-12-23
+0x128B90,,SCUS_974.01,,gs_set_def_disp_env,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefDispEnv: fills the display registers struct,2026-12-23
+0x128F08,,SCUS_974.01,,gs_put_disp_env,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsPutDispEnv: writes the display registers,2026-12-23
+0x128FC8,,SCUS_974.01,,gs_zbufaddr,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGszbufaddr: works out the Z buffer address,2026-12-23
+0x129090,,SCUS_974.01,,gs_set_def_draw_env,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefDrawEnv: fills the draw registers struct,2026-12-23
+0x129278,,SCUS_974.01,,gs_set_def_clear,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefClear: fills the clear packet,2026-12-23
+0x129380,,SCUS_974.01,,gs_put_draw_env,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsPutDrawEnv: sends the draw struct by GIF DMA,2026-12-23
+0x129468,,SCUS_974.01,,gs_sync_v,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSyncV: waits for vertical blank and returns the field,2026-12-23
+0x129500,,SCUS_974.01,,gs_sync_path,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceGsSyncPath: waits for DMA, VIF1, VU1 and GIF; prints their registers on timeout",2026-12-23
+0x129818,,SCUS_974.01,,gs_set_def_load_image,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefLoadImage: fills an image upload packet,2026-12-23
+0x129A00,,SCUS_974.01,,gs_set_def_store_image,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefStoreImage: fills an image read-back packet,2026-12-23
+0x129B40,,SCUS_974.01,,gs_exec_load_image,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsExecLoadImage: sends an image to video memory,2026-12-23
+0x129CC0,,SCUS_974.01,,gs_exec_store_image,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsExecStoreImage: error string names it,2026-12-23
+0x12A350,,SCUS_974.01,,gs_sync_v_callback,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSyncVCallback: sets the vertical blank interrupt handler,2026-12-23
+0x12A3F0,,SCUS_974.01,,gs_put_imr_12a3f0,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsPutIMR: swaps the GS interrupt mask,2026-12-23
+0x12A430,,SCUS_974.01,,gs_set_half_offset,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetHalfOffset: shifts the draw offset by half a line,2026-12-23
+0x12A4B8,,SCUS_974.01,,gs_set_def_draw_env2,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefDrawEnv2: second-context version of 0x129090,2026-12-23
+0x12A698,,SCUS_974.01,,gs_set_half_offset2,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetHalfOffset2: second-context version of 0x12A430,2026-12-23
+0x12A720,,SCUS_974.01,,gs_set_def_dbuff_dc,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSetDefDBuffDc: fills the double buffer struct,2026-12-23
+0x12AA08,,SCUS_974.01,,gs_swap_dbuff_dc,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsSwapDBuffDc: shows one buffer and draws to the other,2026-12-23
+0x12AA68,,SCUS_974.01,,gs_get_imr_12aa68,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceGsGetIMR: returns the GS interrupt mask,2026-12-23
+0x1A2630,,SCUS_974.01,,crypt_seed_from_timers,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,mixes the four hardware timers into the online library's random seed,2026-12-23
+0x1CDD18,,SCUS_974.01,,usbkb_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbInit: binds service 0x80000211,2026-12-23
+0x1CDF10,,SCUS_974.01,,usbkb_end,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbEnd: removes its interrupt handler,2026-12-23
+0x1CDFD8,,SCUS_974.01,,usbkb_get_info,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbGetInfo: error string names it,2026-12-23
+0x1CE080,,SCUS_974.01,,usbkb_read,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbRead: error string names it,2026-12-23
+0x1CE160,,SCUS_974.01,,usbkb_get_location,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbGetLocation: error string names it,2026-12-23
+0x1CE240,,SCUS_974.01,,usbkb_set_led_status,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbSetLEDStatus: error string names it,2026-12-23
+0x1CE318,,SCUS_974.01,,usbkb_set_led_mode,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceUsbKbSetLEDMode: error string names it,2026-12-23
+0x22E190,,SYSTEM.BIN,,frame_finish,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"closes the frame: times it with timer 1, flushes the draw queue, then swaps buffers",2026-12-23
+0x22FB80,,SYSTEM.BIN,,vif0_reset,named,observed,,,,,docs/analysis/functions/hardware-functions.md,resets VIF0 and VU0,2026-12-23
+0x22FBE0,,SYSTEM.BIN,,sound_remote_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSdRemoteInit: error string names it,2026-12-23
+0x22FC90,,SYSTEM.BIN,,sound_trans_to_iop,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSdTransToIOP: sends one block by SIF DMA,2026-12-23
+0x22FD38,,SYSTEM.BIN,,sound_remote,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceSdRemote: sends a sound call to the service bound at 0x22FBE0,2026-12-23
+0x2300C0,,SYSTEM.BIN,,pad_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadInit: binds service 0x80000100,2026-12-23
+0x230340,,SYSTEM.BIN,,pad_end,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadEnd: libpad call 0xF,2026-12-23
+0x2304E8,,SYSTEM.BIN,,pad_port_open,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadPortOpen: error strings match,2026-12-23
+0x2306D0,,SYSTEM.BIN,,pad_port_close,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadPortClose: libpad call 0xE,2026-12-23
+0x230788,,SYSTEM.BIN,,pad_get_report,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,copies the newest report from the DMA buffer,2026-12-23
+0x2308E0,,SYSTEM.BIN,,pad_get_frame_count,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadGetFrameCount: returns the report counter,2026-12-23
+0x230938,,SYSTEM.BIN,,pad_read,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadRead: copies the button data out,2026-12-23
+0x2309B0,,SYSTEM.BIN,,pad_get_state,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony scePadGetState: returns 99 when closed, and 6 reads as 5",2026-12-23
+0x230A28,,SYSTEM.BIN,,pad_state_int_to_str,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadStateIntToStr: maps state 0 to 7 to text,2026-12-23
+0x230B18,,SYSTEM.BIN,,pad_get_req_state,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadGetReqState: returns the request state,2026-12-23
+0x230B70,,SYSTEM.BIN,,pad_req_int_to_str,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadReqIntToStr: maps state 0 to 3 to text,2026-12-23
+0x230BA8,,SYSTEM.BIN,,pad_info_act,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadInfoAct: reads the actuator table,2026-12-23
+0x230CC0,,SYSTEM.BIN,,pad_info_comb,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadInfoComb: reads the actuator combination table,2026-12-23
+0x230DD8,,SYSTEM.BIN,,pad_info_mode,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadInfoMode: reads the mode table,2026-12-23
+0x230F10,,SYSTEM.BIN,,pad_set_main_mode,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadSetMainMode: libpad call 6,2026-12-23
+0x230FC8,,SYSTEM.BIN,,pad_set_act_direct,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadSetActDirect: queues actuator values,2026-12-23
+0x231090,,SYSTEM.BIN,,pad_set_act_align,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadSetActAlign: libpad call 8,2026-12-23
+0x2312C8,,SYSTEM.BIN,,pad_info_press_mode,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadInfoPressMode: tests the button mask for 0x3FFFF,2026-12-23
+0x231328,,SYSTEM.BIN,,pad_enter_press_mode,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadEnterPressMode: sets the button mask to 0xFFF,2026-12-23
+0x231380,,SYSTEM.BIN,,pad_exit_press_mode,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadExitPressMode: sets the button mask to 0,2026-12-23
+0x2314A8,,SYSTEM.BIN,,pad_get_port_max,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadGetPortMax: libpad call 0xC,2026-12-23
+0x231510,,SYSTEM.BIN,,pad_get_slot_max,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony scePadGetSlotMax: libpad call 0xD,2026-12-23
+0x231780,,SYSTEM.BIN,,mc_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcInit: error strings match,2026-12-23
+0x2319A8,,SYSTEM.BIN,,mc_end,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcEnd: deletes the library semaphores,2026-12-23
+0x231A10,,SYSTEM.BIN,,mc_change_thread_priority,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcChangeThreadPriority: libmc call 0x14,2026-12-23
+0x231AD0,,SYSTEM.BIN,,mc_get_slot_max,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcGetSlotMax: libmc call 0x15,2026-12-23
+0x231B90,,SYSTEM.BIN,,mc_open,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcOpen: libmc call 2,2026-12-23
+0x231CB8,,SYSTEM.BIN,,mc_mkdir,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcMkdir: calls 0x231B90 and records command 0xB,2026-12-23
+0x231CF0,,SYSTEM.BIN,,mc_close,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcClose: libmc call 3,2026-12-23
+0x231DB0,,SYSTEM.BIN,,mc_seek,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcSeek: libmc call 4,2026-12-23
+0x231F40,,SYSTEM.BIN,,mc_read,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcRead: libmc call 5,2026-12-23
+0x232058,,SYSTEM.BIN,,mc_write,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcWrite: libmc call 6,2026-12-23
+0x2321D0,,SYSTEM.BIN,,mc_sync,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"Sony sceMcSync: waits for, or polls, the last command",2026-12-23
+0x2322F0,,SYSTEM.BIN,,mc_get_info,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcGetInfo: libmc call 1,2026-12-23
+0x232470,,SYSTEM.BIN,,mc_ud_check_new_card,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcUdCheckNewCard: error string names it,2026-12-23
+0x2324E0,,SYSTEM.BIN,,mc_get_dir,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcGetDir: libmc call 0xD,2026-12-23
+0x2326C0,,SYSTEM.BIN,,mc_chdir,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcChdir: libmc call 0xC,2026-12-23
+0x232800,,SYSTEM.BIN,,mc_format,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcFormat: libmc call 0x10,2026-12-23
+0x2328D0,,SYSTEM.BIN,,mc_delete,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcDelete: libmc call 0xF,2026-12-23
+0x2329F0,,SYSTEM.BIN,,mc_flush,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcFlush: libmc call 0xA,2026-12-23
+0x232AB0,,SYSTEM.BIN,,mc_set_file_info,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcSetFileInfo: libmc call 0xE,2026-12-23
+0x232C80,,SYSTEM.BIN,,mc_rename,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcRename: libmc call 0xE with a new name,2026-12-23
+0x232DD8,,SYSTEM.BIN,,mc_unformat,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcUnformat: libmc call 0x11,2026-12-23
+0x232EA8,,SYSTEM.BIN,,mc_get_ent_space,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMcGetEntSpace: libmc call 0x12,2026-12-23
+0x233660,,SYSTEM.BIN,,clock_get_local_timefrom_rtc,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,Sony sceScfGetLocalTimefromRTC: adds the console's time zone and summer time,2026-12-23
+0x233730,,SYSTEM.BIN,,mtap_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMtapInit: error strings match,2026-12-23
+0x233850,,SYSTEM.BIN,,mtap_port_open,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMtapPortOpen: error string names it,2026-12-23
+0x2338C0,,SYSTEM.BIN,,mtap_port_close,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMtapPortClose: error string names it,2026-12-23
+0x233A10,,SYSTEM.BIN,,mtap_get_connection,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMtapGetConnection: error string names it,2026-12-23
+0x233A80,,SYSTEM.BIN,,mtap_change_thread_priority,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMtapChangeThreadPriority: error string names it,2026-12-23
+0x233AF0,,SYSTEM.BIN,,mtap_get_mod_version,named,observed,,,,,docs/analysis/functions/hardware-functions.md,Sony sceMtapGetModVersion: error string names it,2026-12-23
+0x23A490,,SYSTEM.BIN,,gif_packet_flush,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"ends the packet, sends it by GIF DMA and switches buffer",2026-12-23
+0x23A810,,SYSTEM.BIN,,gif_dma_wait,named,observed,,,,,docs/analysis/functions/hardware-functions.md,polls DMA channel 2 until it stops,2026-12-23
+0x23A850,,SYSTEM.BIN,,gs_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"gs.cpp; resets the GS, makes the frame buffers, sets the vertical blank handler",2026-12-23
+0x23AB90,,SYSTEM.BIN,,gs_frame_reset,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,sends the draw settings and a clear packet for the next buffer,2026-12-23
+0x23B800,,SYSTEM.BIN,,gs_vblank_handler,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"installed by gs_init; counts frames, shows the buffer, wakes the main thread",2026-12-23
+0x23B8C0,,SYSTEM.BIN,,gs_swap_buffers,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,"waits for the other field, restarts timer 1, swaps the double buffer",2026-12-23
+0x23C080,,SYSTEM.BIN,,gs_wait_vblank,named,observed,,,,,docs/analysis/functions/hardware-functions.md,jumps to sceGsSyncV,2026-12-23
+0x23C090,,SYSTEM.BIN,,gs_wait_idle,named,observed,,,,,docs/analysis/functions/hardware-functions.md,jumps to sceGsSyncPath,2026-12-23
+0x23C530,,SYSTEM.BIN,,gif_chain_send_wait,named,observed,,,,,docs/analysis/functions/hardware-functions.md,sends a GIF DMA chain and waits for it,2026-12-23
+0x23F6D0,,SYSTEM.BIN,,gif_chain_start,named,observed,,,,,docs/analysis/functions/hardware-functions.md,starts the waiting GIF DMA chain,2026-12-23
+0x23F730,,SYSTEM.BIN,,gif_chain_start_safe,named,observed,,,,,docs/analysis/functions/hardware-functions.md,calls 0x23F6D0 with both DMA interrupts off,2026-12-23
+0x242FC0,,SYSTEM.BIN,,vif1_send_chains,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"sends a list of VIF1 DMA chains, waiting before each",2026-12-23
+0x2432C0,,SYSTEM.BIN,,draw_queue_start_gif,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,starts the next texture transfer of the draw queue,2026-12-23
+0x243490,,SYSTEM.BIN,,draw_queue_gif_interrupt,named,observed,,,,,docs/analysis/functions/hardware-functions.md,DMA channel 2 handler added by 0x243980,2026-12-23
+0x2435A0,,SYSTEM.BIN,,draw_queue_vif1_interrupt,named,observed,,,,,docs/analysis/functions/hardware-functions.md,DMA channel 1 handler added by 0x243980,2026-12-23
+0x2436B0,,SYSTEM.BIN,,draw_queue_start_vif1,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,starts the next model batch once its textures are in,2026-12-23
+0x243980,,SYSTEM.BIN,,draw_queue_init,named,observed,,,,,docs/analysis/functions/hardware-functions.md,vif1pkt.cpp; allocates the queues and adds both DMA handlers,2026-12-23
+0x243F50,,SYSTEM.BIN,,draw_queue_begin,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,swaps the two queues and starts sending,2026-12-23
+0x244230,,SYSTEM.BIN,,vu0_upload_program,named,inferred,,,,,docs/analysis/functions/hardware-functions.md,resets VU0 and sends the chain at 0x32BF80,2026-12-23
+0x100230,,SCUS_974.01,,boot_main,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"resets the second processor, loads its modules, then loads and calls SYSTEM.BIN",2026-12-23
+0x1002A0,,SCUS_974.01,,overlay_load,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"loads one program file from ZZBIN; prints ""load overlay '%s'""",2026-12-23
+0x100400,,SCUS_974.01,,iop_reboot,named,observed,,,,,docs/analysis/functions/hardware-functions.md,restarts the second processor with DNAS300.IMG and sets up disc and file services,2026-12-23
+0x100490,,SCUS_974.01,,iop_module_load,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"loads one module by path, retrying on failure",2026-12-23
+0x1005C0,,SCUS_974.01,,iop_modules_load_all,named,observed,,,,,docs/analysis/functions/hardware-functions.md,"loads the modules for memory cards, sound, controllers and network",2026-12-23
+0x552330,,MENU.BIN,,title_input,named,observed,,,,,docs/analysis/functions/title-idle-timer.md,"moves the title cursor, resets the idle count when it moves, handles the confirm button",2026-12-23
+0x552560,,MENU.BIN,,title_idle_tick,named,observed,,,,,docs/analysis/functions/title-idle-timer.md,counts +0x60 down each frame; reports -1 at zero,2026-12-23
+0x5525C0,,MENU.BIN,,title_state_set,named,observed,,,,,docs/analysis/functions/title-idle-timer.md,sets the idle count to 1800 when the title screen opens,2026-12-23
+0x53F7E0,,MENU.BIN,,menu_screen_result,named,observed,,,,,docs/analysis/functions/title-idle-timer.md,picks the next menu screen from the result of the current one,2026-12-23
+0x2B7710,,SYSTEM.BIN,,movie_request,named,observed,,,,,docs/analysis/functions/title-idle-timer.md,"queues movie 0 open, 1 ed01 or 2 hanz and marks it as seen",2026-12-23
+0x22D790,,SYSTEM.BIN,,movie_queue_add,named,observed,,,,,docs/analysis/functions/title-idle-timer.md,adds a disc path to the movie queue; at most two,2026-12-23
+0x571B00,0x11f80,OFFMN.BIN,,golfer_select_init,named,observed,,,,,docs/analysis/functions/character-select.md,Loads MENU06.XB and makes the four sprite lists,2026-12-24
+0x571E20,0x122a0,OFFMN.BIN,,golfer_select_draw,named,observed,,,,,docs/analysis/functions/character-select.md,Draws the Character Select screen by state,2026-12-24
+0x572060,0x124e0,OFFMN.BIN,,golfer_select_panel_draw,named,observed,,,,,docs/analysis/functions/character-select.md,"Name, heart, shot shape and stats",2026-12-24
+0x5737B0,0x13c30,OFFMN.BIN,,golfer_grid_draw,named,observed,,,,,docs/analysis/functions/character-select.md,"Two pages of 12 portraits, cursor frame, arrows",2026-12-24
+0x575BE0,0x16060,OFFMN.BIN,,golfer_select_input,named,observed,,,,,docs/analysis/functions/character-select.md,Buttons; left or right past the edge switches the page,2026-12-24
+0x576CD0,0x17150,OFFMN.BIN,,golfer_select_tick,named,observed,,,,,docs/analysis/functions/character-select.md,Steps state and page slide,2026-12-24
+0x576FA0,0x17420,OFFMN.BIN,,golfer_select_state_set,named,observed,,,,,docs/analysis/functions/character-select.md,"1 golfer grid, 2 outfits, 3-4 chosen, 5-7 leaving",2026-12-24
+0x577150,0x175d0,OFFMN.BIN,,golfer_select_changed,named,observed,,,,,docs/analysis/functions/character-select.md,"Help text, cursor and preview after a change",2026-12-24
+0x5784C0,0x18940,OFFMN.BIN,,golfer_picks_load,named,observed,,,,,docs/analysis/functions/character-select.md,Reads remembered picks at 0x51BB50 / 0x51BBB0,2026-12-24
+0x578600,0x18a80,OFFMN.BIN,,golfer_picks_store,named,observed,,,,,docs/analysis/functions/character-select.md,Writes remembered picks,2026-12-24
+0x233FE0,0x7360,SYSTEM.BIN,,find_file,named,observed,"int(index; name)",,0x233F80;0x122ED0,,docs/analysis/functions/character-select.md,"finds a disc file by name in a hash table of {hash, entry}; returns the entry",2026-12-25
+0x22D8B0,0xC30,SYSTEM.BIN,,draw_only,named,observed,void(void),0x25EE10;0x28D8D0,0x22DC60,,docs/decisions/2026-12-25-leave-out-pictures.md,calls run_step with rules off and drawing on,2026-12-25
+0x22DC60,0xFE0,SYSTEM.BIN,,run_step,named,observed,void(int run_rules; int draw),0x22CD00;0x22D8B0,,,docs/decisions/2026-12-25-leave-out-pictures.md,one step of the game; the two arguments switch the rules and the drawing separately; the pad is read in the drawing half,2026-12-25
+0x2EF170,0xC24F0,SYSTEM.BIN,,read_depth_rect,named,observed,,0x2EF220,0x129A00;0x129CC0,,docs/decisions/2026-12-25-leave-out-pictures.md,reads a rectangle of the depth buffer back from the GS,2026-12-25
+0x2EF220,0xC25A0,SYSTEM.BIN,,sun_visibility,named,observed,,0x22E190,0x2EF170,,docs/decisions/2026-12-25-leave-out-pictures.md,"counts unobstructed depth pixels around the sun, weighted to the middle; result at 0x53CBB0 sets the glare",2026-12-25
+0x23DED0,,SYSTEM.BIN,3360,camera_build,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"turns a camera's angle, size and place into its view and projection",2026-12-25
+0x23EBF0,,SYSTEM.BIN,892,camera_frustum,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"works out the edges of the view, used to leave out what is outside",2026-12-25
+0x23A1C0,,SYSTEM.BIN,396,camera_projection,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,makes the projection matrix,2026-12-25
+0x23D620,,SYSTEM.BIN,680,camera_init,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,sets up a camera with its first values,2026-12-25
+0x271490,,SYSTEM.BIN,580,message_font_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"draws the queue of message texts straight to the GS, without a camera",2026-12-25
+0x26FED0,,SYSTEM.BIN,2380,message_font_setup,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,prepares the message font,2026-12-25
+0x270A30,,SYSTEM.BIN,1080,message_font_letter,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,draws one letter of the message font,2026-12-25
+0x271210,,SYSTEM.BIN,368,message_font_add,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,adds a text to the message queue,2026-12-25
+0x270FA0,,SYSTEM.BIN,28,message_font_clear,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,empties the message queue,2026-12-25
+0x553350,,GAME.BIN,4652,ball_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,draws the ball; enlarges it when it would cover too few columns,2026-12-25
+0x56F0A0,,GAME.BIN,3296,height_line_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,draws the ground-height line above the shot bar; reached through 0x56FD80,2026-12-25
+0x5E45C0,,GAME.BIN,208,camera_apply,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,hands the current view to the main camera,2026-12-25
+0x2ABE70,,SYSTEM.BIN,80,random_next,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,"random number generator with its state at 0x32B130, stirred by the clock",2026-12-25
+0x589740,,OFFMN.BIN,,options_init,named,inferred,,,,,docs/analysis/functions/options-menu.md,makes the Options screen,2026-12-25
+0x58AC70,,OFFMN.BIN,,options_release,named,inferred,,,,,docs/analysis/functions/options-menu.md,frees the Options screen,2026-12-25
+0x58AD20,,OFFMN.BIN,,options_draw,named,inferred,,,,,docs/analysis/functions/options-menu.md,draws the Options screen,2026-12-25
+0x58B790,,OFFMN.BIN,,options_draw_panel,named,observed,,,,,docs/analysis/functions/options-menu.md,draws the picture and frame on the side for the chosen row,2026-12-25
+0x58C640,,OFFMN.BIN,,options_draw_help,named,observed,,,,,docs/analysis/functions/options-menu.md,writes the help text of the chosen row,2026-12-25
+0x58D070,,OFFMN.BIN,,options_input,named,inferred,,,,,docs/analysis/functions/options-menu.md,reads the pad on the Options screen,2026-12-25
+0x58D880,,OFFMN.BIN,,options_tick,named,inferred,,,,,docs/analysis/functions/options-menu.md,one step of the Options screen,2026-12-25
+0x58DD30,,OFFMN.BIN,,options_set_state,named,observed,,,,,docs/analysis/functions/options-menu.md,changes the screen's state; the row objects exist by then,2026-12-25
+0x58E490,,OFFMN.BIN,,options_draw_cursor,named,inferred,,,,,docs/analysis/functions/options-menu.md,places the hand cursor,2026-12-25
+0x58EB90,,OFFMN.BIN,,options_type_at_cursor,named,inferred,,,,,docs/analysis/functions/options-menu.md,row type under the cursor,2026-12-25
+0x58EBB0,,OFFMN.BIN,,options_set_row_state,named,inferred,,,,,docs/analysis/functions/options-menu.md,sets the state of one row type; 12 means all rows,2026-12-25
+0x58EC60,,OFFMN.BIN,,options_place_rows,named,inferred,,,,,docs/analysis/functions/options-menu.md,works out the position of every row,2026-12-25
+0x58EDB0,,OFFMN.BIN,,options_find_type,named,inferred,,,,,docs/analysis/functions/options-menu.md,finds the row of a type,2026-12-25
+0x58FE80,,OFFMN.BIN,,options_fill_types,named,observed,,,,,docs/analysis/functions/options-menu.md,makes the list of row types; types 5 to 7 depend on unlocks,2026-12-25
+0x590080,,OFFMN.BIN,,options_store,named,inferred,,,,,docs/analysis/functions/options-menu.md,stores the options,2026-12-25
+0x590280,,OFFMN.BIN,,options_row_setup,named,inferred,,,,,docs/analysis/functions/options-menu.md,sets up a row object,2026-12-25
+0x590450,,OFFMN.BIN,,options_row_draw,named,inferred,,,,,docs/analysis/functions/options-menu.md,draws a row's label and frame,2026-12-25
+0x590E40,,OFFMN.BIN,,options_switch_draw_base,named,inferred,,,,,docs/analysis/functions/options-menu.md,draws a switch row,2026-12-25
+0x591E80,,OFFMN.BIN,,options_gallery_load,named,observed,,,,,docs/analysis/functions/options-menu.md,reads the Gallery switch's value,2026-12-25
+0x591CB0,,OFFMN.BIN,,options_gallery_set,named,observed,,,,,docs/analysis/functions/options-menu.md,sets the Gallery switch,2026-12-25
+0x591BA0,,OFFMN.BIN,,options_gallery_press,named,observed,,,,,docs/analysis/functions/options-menu.md,left or right on the Gallery switch,2026-12-25
+0x591A30,,OFFMN.BIN,,options_gallery_draw,named,observed,,,,,docs/analysis/functions/options-menu.md,draws the Gallery switch,2026-12-25
+0x591430,,OFFMN.BIN,,options_password_confirm,named,observed,,,,,docs/analysis/functions/options-menu.md,X on the Password row,2026-12-25
+0x5912F0,,OFFMN.BIN,,options_password_draw,named,observed,,,,,docs/analysis/functions/options-menu.md,draws the Password row,2026-12-25
+0x593790,,OFFMN.BIN,,byte_vector_insert,named,inferred,,,,,docs/analysis/functions/options-menu.md,puts a byte into a growing list,2026-12-25
+0x608FD0,,GAME.BIN,,hud_draw_type5,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,draws HUD element type 5,2026-12-25
+0x60B3B0,,GAME.BIN,,hud_longest_drive_draw,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,"writes Longest Drive or NearPin and the distances, 298 to 300 columns right of the middle",2026-12-25
+0x613230,,GAME.BIN,,hud_hole_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"draws hole number, par and length",2026-12-25
+0x613C80,,GAME.BIN,,hud_golfer_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"draws the golfer's portrait, score and stroke, and the rank below the wind",2026-12-25
+0x617EA0,,GAME.BIN,,hud_club_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,draws the distance left and the club,2026-12-25
+0x618C40,,GAME.BIN,,hud_wind_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,draws the wind,2026-12-25
+0x619430,,GAME.BIN,,hud_lie_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,draws lie and spin around the ball,2026-12-25
+0x61AF00,,GAME.BIN,,hud_shot_bar_draw,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,draws part of the shot bar,2026-12-25
+0x621710,,GAME.BIN,,hud_stat_box_draw,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"draws the box on the left: Fairway, Under-Par Opp, Long Putt or Hole Best (titles at 0x6C77C0)",2026-12-25
+0x622D70,,GAME.BIN,,hud_buttons_draw,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,"draws the Skip, Replay and Next hints",2026-12-25
+0x29F340,,SYSTEM.BIN,,pen_begin,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,starts a pen for text and sprites,2026-12-25
+0x29F360,,SYSTEM.BIN,,pen_end,named,inferred,,,,,docs/decisions/2026-12-25-widescreen.md,ends a pen,2026-12-25
+0x29F390,,SYSTEM.BIN,,pen_submit,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,hands over what a pen drew; its camera is at +0x18,2026-12-25
+0x29F6F0,,SYSTEM.BIN,,pen_place,named,observed,,,,,docs/decisions/2026-12-25-widescreen.md,"sets a pen's place, in columns and lines from the middle of the screen",2026-12-25
+0x54D110,,MOVIE.BIN,,movie_play,named,observed,,,,,docs/decisions/2026-12-25-movies.md,plays the movie file named by its argument until it ends or X; Circle or Start is pressed; returns 0,2026-12-25
+0x548D10,,MENU.BIN,,menu_song_set_state,named,observed,,,,,docs/analysis/assets/hsg3-music.md,"state of the menu song object: loads the wanted song (+0x54)",2026-12-25
+0x548E90,,MENU.BIN,,menu_song_ask,named,observed,,,,,docs/analysis/assets/hsg3-music.md,"asks for a menu song by number; loads MENU/M_SND/SNDnn.XB",2026-12-25
+0x548ED0,,MENU.BIN,,menu_song_ask_now,named,observed,,,,,docs/analysis/assets/hsg3-music.md,"asks for a menu song from the screen's own open archive",2026-12-25
+0x2A8180,,SYSTEM.BIN,,song_load,named,inferred,,,,,docs/analysis/assets/hsg3-music.md,"loads a song unless its name is the one at +0x20C",2026-12-25
+0x2A8240,,SYSTEM.BIN,,song_bank_upload,named,inferred,,,,,docs/analysis/assets/hsg3-music.md,"copies a song's samples to sound memory 0x12A800",2026-12-25
+0x57D890,,GAME.BIN,,victory_pose_start,named,observed,,,,,docs/analysis/functions/replay-poses.md,"picks the pose and variant after holing out, and the golfer they come from",2026-12-25
+0x57AA20,,GAME.BIN,,player_stop_voice,named,inferred,,,,,docs/analysis/functions/replay-poses.md,"called by victory_pose_start once pose and variant are known",2026-12-25

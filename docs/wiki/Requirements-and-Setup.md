@@ -18,9 +18,9 @@ uv sync --all-extras
 uv run hsgf --help
 ```
 
-The `third_party/hsgf-decomp` submodule provides the pinned recompilation tools and function lists. `third_party/PS2Recomp` is the pinned upstream GPL-3.0 runtime and recompiler.
+The `recipe/` directory provides the pinned recompilation tools and function lists. `third_party/PS2Recomp` is the pinned upstream GPL-3.0 runtime and recompiler.
 
-To update submodules after pulling:
+To update the PS2Recomp submodule after pulling:
 
 ```bash
 git submodule update --init --recursive
