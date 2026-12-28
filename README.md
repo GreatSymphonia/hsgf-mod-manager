@@ -15,11 +15,23 @@ Desktop and command-line tooling for building a personal Hot Shots Golf Fore! re
 
 ## Development
 
+With direnv (needs the `use flake` hook, e.g. home-manager `programs.direnv` + `nix-direnv`):
+
+```bash
+direnv allow      # once, per machine
+hsgf --help       # shell, tools, and CLI are ready
+uv run pytest
+```
+
+The `.envrc` loads the flake devShell and creates the project virtualenv
+on first entry, so no manual `PATH` surgery is needed. Without direnv,
+the equivalent is:
+
 ```bash
 nix develop
-uv sync --all-extras
-uv run hsgf --help
-uv run pytest
+uv sync
+export PATH="$PWD/.venv/bin:$PATH"
+hsgf --help
 ```
 
 ## Build a personal copy
