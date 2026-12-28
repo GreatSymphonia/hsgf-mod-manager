@@ -50,6 +50,45 @@ def _recorder():
     return calls, make
 
 
+def test_find_decomp_submodule(monkeypatch, tmp_path: Path):
+    # The hsgf-mod-manager checkout case: the recipe lives in the
+    # third_party/hsgf-decomp submodule, not at the repo root.
+    monkeypatch.setattr(buildmod, "_repo_root", lambda: tmp_path)
+    submodule = tmp_path / "third_party" / "hsgf-decomp"
+    (submodule / "tools" / "recomp").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)  # cwd itself has no tools/recomp
+    found = find_decomp()
+    assert found == submodule.resolve()
+
+
+def test_find_decomp_cwd(monkeypatch, tmp_path: Path):
+    # Running inside a research checkout (or the submodule itself): the
+    # current directory holds tools/recomp directly.
+    monkeypatch.setattr(buildmod, "_repo_root", lambda: tmp_path / "nowhere")
+    _decomp(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    found = find_decomp()
+    assert found == tmp_path.resolve()
+
+
+def test_find_decomp_explicit(monkeypatch, tmp_path: Path):
+    explicit = _decomp(tmp_path / "elsewhere")
+    monkeypatch.chdir(tmp_path)
+    assert find_decomp(explicit) == explicit.resolve()
+    bad = tmp_path / "no-recipe"
+    bad.mkdir()
+    with pytest.raises(BuildError):
+        find_decomp(bad)
+
+
+def test_find_decomp_missing(monkeypatch, tmp_path: Path):
+    # No recipe anywhere reachable: cwd empty, no submodule, no explicit.
+    monkeypatch.setattr(buildmod, "_repo_root", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(BuildError):
+        find_decomp()
+
+
 def test_plan_orders_steps(tmp_path: Path):
     cfg = _config(tmp_path)
     ids = [step.id for step in plan(cfg)]
@@ -84,14 +123,6 @@ def test_cmake_args_pins_dependencies(tmp_path: Path):
     assert f"-DFETCHCONTENT_SOURCE_DIR_RAYLIB={cfg.raylib}" in args
     assert "-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF" in args
     assert "Ninja" in args
-
-
-def test_find_decomp_locates_vendored_recipe(tmp_path: Path, monkeypatch):
-    repo = tmp_path / "repo"
-    recipe = repo / "recipe"
-    (recipe / "tools" / "recomp").mkdir(parents=True)
-    monkeypatch.chdir(repo)
-    assert find_decomp() == recipe.resolve()
 
 
 def test_find_decomp_requires_tools_dir(tmp_path: Path):
@@ -310,10 +341,12 @@ def test_cli_build_json_emits_events(tmp_path: Path, monkeypatch):
 def test_cli_build_reports_errors(tmp_path: Path, monkeypatch):
     from typer.testing import CliRunner
 
+    import hsgf_mod_manager.build as buildmod
     from hsgf_mod_manager.cli import app
 
     iso = tmp_path / "disc.iso"
     make_test_iso(iso)
+    monkeypatch.setattr(buildmod, "_repo_root", lambda: tmp_path / "no-repo")
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app, ["build", str(iso), "--list"])
     # No decomp checkout at the default location and none provided.

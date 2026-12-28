@@ -110,28 +110,36 @@ class BuildConfig:
         return self.obj / "game"
 
 
-def find_decomp(explicit: Path | None = None) -> Path:
-    """Locate the recipe source tree that supplies the conversion tools.
+def _repo_root() -> Path:
+    """Root of the hsgf-mod-manager checkout that installed this package."""
+    return Path(__file__).resolve().parents[2]
 
-    The recipe lives in ``recipe/`` of this repo (see recipe/README.md);
-    a standalone research checkout with ``tools/recomp`` at its root is
-    also accepted for development.
+
+def find_decomp(explicit: Path | None = None) -> Path:
+    """Locate the hsgf-decomp checkout that supplies the conversion tools.
+
+    Resolution order:
+
+    1. ``--decomp`` when given; it must contain ``tools/recomp``.
+    2. The current directory, when running inside a research checkout
+       (or inside the submodule itself) whose root holds ``tools/recomp``.
+    3. The ``third_party/hsgf-decomp`` submodule of this repository.
     """
     if explicit is not None:
         if not (explicit / "tools" / "recomp").is_dir():
             raise BuildError(f"No recipe tree (tools/recomp) at {explicit}")
         return explicit.resolve()
+    repo_root = _repo_root()
     for candidate in (
         Path.cwd(),
-        Path(__file__).resolve().parents[2] / "recipe",
-        Path.cwd() / "recipe",
+        repo_root / "third_party" / "hsgf-decomp",
+        Path.cwd() / "third_party" / "hsgf-decomp",
     ):
         if (candidate / "tools" / "recomp").is_dir():
             return candidate.resolve()
     raise BuildError(
-        "Cannot locate the recipe tree (tools/recomp). Run inside an "
-        "hsgf-mod-manager checkout (recipe/), inside the research "
-        "checkout, or pass --decomp."
+        "Cannot locate the hsgf-decomp recipe tree (tools/recomp). Run "
+        "inside a checkout that contains it, or pass --decomp."
     )
 
 
