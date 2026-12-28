@@ -77,6 +77,7 @@
               libsoup_3
               libayatana-appindicator
               xz
+              ffmpeg
             ];
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
               openssl
