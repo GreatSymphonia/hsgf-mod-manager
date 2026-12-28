@@ -76,6 +76,7 @@
               glib-networking
               libsoup_3
               libayatana-appindicator
+              xz
             ];
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
               openssl
@@ -85,6 +86,7 @@
               glib-networking
               libsoup_3
               libayatana-appindicator
+              xz
             ]);
           };
         });
