@@ -10,6 +10,17 @@
   let steps = $state([]);
   let result = $state(null);
   let error = $state(null);
+  let logEl = $state();
+
+  const settled = $derived(
+    steps.filter((s) => s.status === "done" || s.status === "skipped").length
+  );
+
+  $effect(() => {
+    // Follow the log tail as new lines arrive.
+    lines.length;
+    if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  });
 
   function pushLine(line) {
     lines.push(line);
@@ -80,46 +91,65 @@
 </script>
 
 <main>
-  <h1>HSGF Mod Manager</h1>
-  <p class="muted">Build a personal Hot Shots Golf Fore! recompilation from your ISO.</p>
+  <header class="head">
+    <h1>HSGF Mod Manager</h1>
+    <p class="muted">Build a personal Hot Shots Golf Fore! recompilation from your ISO.</p>
+  </header>
 
-  <section class="form">
-    <label>ISO path
-      <input type="text" bind:value={iso} placeholder="/path/to/Hot Shots Golf Fore! (USA).iso" />
-    </label>
-    <div class="row">
-      <label>Build name
-        <input type="text" bind:value={name} />
-      </label>
-      <label>Jobs
-        <input type="number" min="1" bind:value={jobs} />
-      </label>
-      <label>Workdir
-        <input type="text" bind:value={workdir} placeholder="work/build (default)" />
-      </label>
+  <section class="card">
+    <div class="field">
+      <label for="iso">ISO path</label>
+      <input
+        id="iso"
+        type="text"
+        bind:value={iso}
+        placeholder="/path/to/Hot Shots Golf Fore! (USA).iso"
+        spellcheck="false"
+      />
     </div>
-    <div class="row">
-      <button type="button" onclick={runBuild} disabled={busy || !iso}>Build</button>
-      <button type="button" onclick={showPlan} disabled={busy || !iso}>Show plan</button>
+
+    <div class="grid">
+      <div class="field">
+        <label for="name">Build name</label>
+        <input id="name" type="text" bind:value={name} />
+      </div>
+      <div class="field jobs">
+        <label for="jobs">Jobs</label>
+        <input id="jobs" type="number" min="1" bind:value={jobs} />
+      </div>
+      <div class="field">
+        <label for="workdir">Workdir</label>
+        <input id="workdir" type="text" bind:value={workdir} placeholder="work/build (default)" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick={runBuild} disabled={busy || !iso}>Build</button>
+      <button class="secondary" onclick={showPlan} disabled={busy || !iso}>Show plan</button>
+      {#if busy}<span class="hint">Working…</span>{/if}
     </div>
   </section>
 
   {#if steps.length}
-    <section class="steps">
-      <h2>Steps</h2>
-      <ul>
+    <section class="card">
+      <div class="card-head">
+        <h2>Steps</h2>
+        <span class="muted">{settled}/{steps.length}</span>
+      </div>
+      <ol class="steps">
         {#each steps as step (step.id)}
-          <li class="step-{step.status}">
+          <li class="step {step.status}">
+            <span class="dot" aria-hidden="true"></span>
             <span class="step-id">{step.id}</span>
             <span class="step-status">{step.status}</span>
           </li>
         {/each}
-      </ul>
+      </ol>
     </section>
   {/if}
 
   {#if result}
-    <section class="result">
+    <section class="card result">
       <h2>Build finished</h2>
       <p>Game: <code>{result.game}</code></p>
       <p>Recipe: <code>{result.recipe}</code></p>
@@ -127,14 +157,19 @@
   {/if}
 
   {#if error}
-    <section class="error">
+    <section class="card error">
       <h2>Error</h2>
       <p>{error}</p>
     </section>
   {/if}
 
-  <section class="log">
-    <h2>Output</h2>
-    <pre>{lines.join("\n")}</pre>
+  <section class="card">
+    <div class="card-head">
+      <h2>Output</h2>
+      <button class="ghost" onclick={() => (lines = [])} disabled={!lines.length || busy}>
+        Clear
+      </button>
+    </div>
+    <pre class="log" bind:this={logEl}>{lines.length ? lines.join("\n") : "No output yet."}</pre>
   </section>
 </main>
