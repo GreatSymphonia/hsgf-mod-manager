@@ -1,0 +1,452 @@
+address,section,name,sdk_name,area,plan,confidence,evidence
+0x100008,SCUS_974.01,crt_start,,kernel,replace,observed,"ELF entry point; clears memory, sets up the main thread and heap, calls the program"
+0x100220,SCUS_974.01,crt_exit_thread,ExitThread,kernel,replace,observed,system call 0x23
+0x100230,SCUS_974.01,boot_main,,loader,rework,observed,"resets the second processor, loads its modules, then loads and calls SYSTEM.BIN"
+0x1002A0,SCUS_974.01,overlay_load,,loader,rework,observed,"loads one program file from ZZBIN; prints ""load overlay '%s'"""
+0x100400,SCUS_974.01,iop_reboot,,loader,rework,observed,restarts the second processor with DNAS300.IMG and sets up disc and file services
+0x100490,SCUS_974.01,iop_module_load,,loader,rework,observed,"loads one module by path, retrying on failure"
+0x1005C0,SCUS_974.01,iop_modules_load_all,,loader,rework,observed,"loads the modules for memory cards, sound, controllers and network"
+0x103190,SCUS_974.01,dma_wait_done,,dma,replace,observed,"loops until the channel stops; ""libdma: sync timeout"""
+0x103200,SCUS_974.01,dma_wait_address,,dma,replace,observed,loops until the channel passes an address
+0x103288,SCUS_974.01,dma_fix_address,,dma,replace,observed,converts a scratchpad address for DMA
+0x1032E8,SCUS_974.01,dma_get_chan,sceDmaGetChan,dma,replace,observed,returns channel register base 0 to 9
+0x103310,SCUS_974.01,dma_reset,sceDmaReset,dma,replace,observed,clears every channel and the DMA status
+0x1033F0,SCUS_974.01,dma_put_env,sceDmaPutEnv,dma,replace,observed,writes the DMA control registers from a struct
+0x1035C8,SCUS_974.01,dma_get_env,sceDmaGetEnv,dma,replace,inferred,copies the saved struct back
+0x103600,SCUS_974.01,dma_put_stall_addr,sceDmaPutStallAddr,dma,replace,observed,writes register 0x1000E060
+0x103618,SCUS_974.01,dma_send,sceDmaSend,dma,replace,observed,starts a source chain
+0x103680,SCUS_974.01,dma_send_n,sceDmaSendN,dma,replace,observed,starts a normal send
+0x1036F8,SCUS_974.01,dma_send_i,sceDmaSendI,dma,replace,observed,starts an interleaved send
+0x103770,SCUS_974.01,dma_recv,sceDmaRecv,dma,replace,inferred,starts a destination chain
+0x1037B8,SCUS_974.01,dma_recv_n,sceDmaRecvN,dma,replace,observed,starts a normal receive
+0x103838,SCUS_974.01,dma_recv_i,sceDmaRecvI,dma,replace,observed,starts an interleaved receive
+0x1038B8,SCUS_974.01,dma_sync,sceDmaSync,dma,replace,observed,"waits for, or polls, a channel"
+0x1038F0,SCUS_974.01,dma_watch,sceDmaWatch,dma,replace,observed,"waits for, or polls, a channel address"
+0x103928,SCUS_974.01,dma_pause,sceDmaPause,dma,replace,observed,suspends DMA and clears the start bit
+0x1039C0,SCUS_974.01,dma_restart,sceDmaRestart,dma,replace,observed,restores a channel control value
+0x103A00,SCUS_974.01,kernel_rfu000,RFU000,kernel,replace,observed,system call 0x0
+0x103A10,SCUS_974.01,kernel_reset_ee,ResetEE,kernel,replace,observed,system call 0x1
+0x103A20,SCUS_974.01,gs_set_crt,SetGsCrt,gs,replace,observed,system call 0x2
+0x103A30,SCUS_974.01,kernel_rfu003,RFU003,kernel,replace,observed,system call 0x3
+0x103A40,SCUS_974.01,kernel_exit_raw,_Exit,kernel,replace,observed,system call 0x4
+0x103A50,SCUS_974.01,kernel_resume_intr_dispatch,ResumeIntrDispatch,kernel,replace,observed,system call 0x5
+0x103A60,SCUS_974.01,kernel_load_exec_ps2_raw,_LoadExecPS2,kernel,replace,observed,system call 0x6
+0x103A70,SCUS_974.01,kernel_exec_ps2_raw,_ExecPS2,kernel,replace,observed,system call 0x7
+0x103A80,SCUS_974.01,kernel_resume_t3_intr_dispatch,ResumeT3IntrDispatch,kernel,replace,observed,system call 0x8
+0x103A90,SCUS_974.01,kernel_rfu009,RFU009,kernel,replace,observed,system call 0x9
+0x103AA0,SCUS_974.01,kernel_add_sbus_intc_handler,AddSbusIntcHandler,interrupt,replace,observed,system call 0xa
+0x103AB0,SCUS_974.01,kernel_remove_sbus_intc_handler,RemoveSbusIntcHandler,interrupt,replace,observed,system call 0xb
+0x103AC0,SCUS_974.01,kernel_interrupt2_iop,Interrupt2Iop,interrupt,replace,observed,system call 0xc
+0x103AD0,SCUS_974.01,kernel_set_vtlb_refill_handler,SetVTLBRefillHandler,tlb,drop,observed,system call 0xd
+0x103AE0,SCUS_974.01,kernel_set_v_common_handler,SetVCommonHandler,interrupt,replace,observed,system call 0xe
+0x103AF0,SCUS_974.01,kernel_set_v_interrupt_handler,SetVInterruptHandler,interrupt,replace,observed,system call 0xf
+0x103B00,SCUS_974.01,kernel_add_intc_handler,AddIntcHandler,interrupt,replace,observed,system call 0x10
+0x103B10,SCUS_974.01,kernel_add_intc_handler_103b10,AddIntcHandler,interrupt,replace,observed,system call 0x10
+0x103B20,SCUS_974.01,kernel_remove_intc_handler,RemoveIntcHandler,interrupt,replace,observed,system call 0x11
+0x103B30,SCUS_974.01,kernel_add_dmac_handler,AddDmacHandler,interrupt,replace,observed,system call 0x12
+0x103B40,SCUS_974.01,kernel_add_dmac_handler_103b40,AddDmacHandler,interrupt,replace,observed,system call 0x12
+0x103B50,SCUS_974.01,kernel_remove_dmac_handler,RemoveDmacHandler,interrupt,replace,observed,system call 0x13
+0x103B60,SCUS_974.01,kernel_enable_intc_raw,_EnableIntc,interrupt,replace,observed,system call 0x14
+0x103B70,SCUS_974.01,kernel_disable_intc_raw,_DisableIntc,interrupt,replace,observed,system call 0x15
+0x103B80,SCUS_974.01,kernel_enable_dmac_raw,_EnableDmac,interrupt,replace,observed,system call 0x16
+0x103B90,SCUS_974.01,kernel_disable_dmac_raw,_DisableDmac,interrupt,replace,observed,system call 0x17
+0x103BA0,SCUS_974.01,timer_set_alarm,SetAlarm,timer,replace,observed,system call 0xfc
+0x103BB0,SCUS_974.01,timer_release_alarm,ReleaseAlarm,timer,replace,observed,system call 0xfd
+0x103BC0,SCUS_974.01,kernel_i_enable_intc_raw,_iEnableIntc,interrupt,replace,observed,system call -0x1a
+0x103BD0,SCUS_974.01,kernel_i_disable_intc_raw,_iDisableIntc,interrupt,replace,observed,system call -0x1b
+0x103BE0,SCUS_974.01,kernel_i_enable_dmac_raw,_iEnableDmac,interrupt,replace,observed,system call -0x1c
+0x103BF0,SCUS_974.01,kernel_i_disable_dmac_raw,_iDisableDmac,interrupt,replace,observed,system call -0x1d
+0x103C00,SCUS_974.01,timer_i_set_alarm,iSetAlarm,timer,replace,observed,system call -0xfe
+0x103C10,SCUS_974.01,timer_i_release_alarm,iReleaseAlarm,timer,replace,observed,system call -0xff
+0x103C20,SCUS_974.01,kernel_create_thread,CreateThread,kernel,replace,observed,system call 0x20
+0x103C30,SCUS_974.01,kernel_delete_thread,DeleteThread,kernel,replace,observed,system call 0x21
+0x103C40,SCUS_974.01,kernel_start_thread_raw,_StartThread,kernel,replace,observed,system call 0x22
+0x103C50,SCUS_974.01,kernel_exit_thread,ExitThread,kernel,replace,observed,system call 0x23
+0x103C60,SCUS_974.01,kernel_exit_delete_thread,ExitDeleteThread,kernel,replace,observed,system call 0x24
+0x103C70,SCUS_974.01,kernel_terminate_thread,TerminateThread,kernel,replace,observed,system call 0x25
+0x103C80,SCUS_974.01,kernel_i_terminate_thread,iTerminateThread,kernel,replace,observed,system call -0x26
+0x103C90,SCUS_974.01,kernel_disable_dispatch_thread,DisableDispatchThread,kernel,replace,observed,system call 0x27
+0x103CA0,SCUS_974.01,kernel_enable_dispatch_thread,EnableDispatchThread,kernel,replace,observed,system call 0x28
+0x103CB0,SCUS_974.01,kernel_change_thread_priority,ChangeThreadPriority,kernel,replace,observed,system call 0x29
+0x103CC0,SCUS_974.01,kernel_i_change_thread_priority,iChangeThreadPriority,kernel,replace,observed,system call -0x2a
+0x103CD0,SCUS_974.01,kernel_rotate_thread_ready_queue,RotateThreadReadyQueue,kernel,replace,observed,system call 0x2b
+0x103CE0,SCUS_974.01,kernel_i_rotate_thread_ready_queue_raw,_iRotateThreadReadyQueue,kernel,replace,observed,system call -0x2c
+0x103CF0,SCUS_974.01,kernel_release_wait_thread,ReleaseWaitThread,kernel,replace,observed,system call 0x2d
+0x103D00,SCUS_974.01,kernel_i_release_wait_thread,iReleaseWaitThread,kernel,replace,observed,system call -0x2e
+0x103D10,SCUS_974.01,kernel_get_thread_id,GetThreadId,kernel,replace,observed,system call 0x2f
+0x103D20,SCUS_974.01,kernel_refer_thread_status,ReferThreadStatus,kernel,replace,observed,system call 0x30
+0x103D30,SCUS_974.01,kernel_i_refer_thread_status,iReferThreadStatus,kernel,replace,observed,system call -0x31
+0x103D40,SCUS_974.01,kernel_sleep_thread,SleepThread,kernel,replace,observed,system call 0x32
+0x103D50,SCUS_974.01,kernel_wakeup_thread,WakeupThread,kernel,replace,observed,system call 0x33
+0x103D60,SCUS_974.01,kernel_i_wakeup_thread_raw,_iWakeupThread,kernel,replace,observed,system call -0x34
+0x103D70,SCUS_974.01,kernel_cancel_wakeup_thread,CancelWakeupThread,kernel,replace,observed,system call 0x35
+0x103D80,SCUS_974.01,kernel_i_cancel_wakeup_thread,iCancelWakeupThread,kernel,replace,observed,system call -0x36
+0x103D90,SCUS_974.01,kernel_suspend_thread,SuspendThread,kernel,replace,observed,system call 0x37
+0x103DA0,SCUS_974.01,kernel_i_suspend_thread_raw,_iSuspendThread,kernel,replace,observed,system call -0x38
+0x103DB0,SCUS_974.01,kernel_resume_thread,ResumeThread,kernel,replace,observed,system call 0x39
+0x103DC0,SCUS_974.01,kernel_i_resume_thread,iResumeThread,kernel,replace,observed,system call -0x3a
+0x103DD0,SCUS_974.01,kernel_rfu059,RFU059,kernel,replace,observed,system call 0x3b
+0x103DE0,SCUS_974.01,kernel_setup_thread,SetupThread,kernel,replace,observed,system call 0x3c
+0x103DF0,SCUS_974.01,kernel_setup_heap,SetupHeap,kernel,replace,observed,system call 0x3d
+0x103E00,SCUS_974.01,kernel_end_of_heap,EndOfHeap,kernel,replace,observed,system call 0x3e
+0x103E10,SCUS_974.01,kernel_rfu063,RFU063,kernel,replace,observed,system call 0x3f
+0x103E20,SCUS_974.01,kernel_create_sema,CreateSema,kernel,replace,observed,system call 0x40
+0x103E30,SCUS_974.01,kernel_delete_sema,DeleteSema,kernel,replace,observed,system call 0x41
+0x103E40,SCUS_974.01,kernel_signal_sema,SignalSema,kernel,replace,observed,system call 0x42
+0x103E50,SCUS_974.01,kernel_i_signal_sema,iSignalSema,kernel,replace,observed,system call -0x43
+0x103E60,SCUS_974.01,kernel_wait_sema,WaitSema,kernel,replace,observed,system call 0x44
+0x103E70,SCUS_974.01,kernel_poll_sema,PollSema,kernel,replace,observed,system call 0x45
+0x103E80,SCUS_974.01,kernel_i_poll_sema,iPollSema,kernel,replace,observed,system call -0x46
+0x103E90,SCUS_974.01,kernel_refer_sema_status,ReferSemaStatus,kernel,replace,observed,system call 0x47
+0x103EA0,SCUS_974.01,kernel_i_refer_sema_status,iReferSemaStatus,kernel,replace,observed,system call -0x48
+0x103EB0,SCUS_974.01,kernel_rfu073,RFU073,kernel,replace,observed,system call 0x49
+0x103EC0,SCUS_974.01,kernel_set_osd_config_param,SetOsdConfigParam,kernel,replace,observed,system call 0x4a
+0x103ED0,SCUS_974.01,kernel_get_osd_config_param,GetOsdConfigParam,kernel,replace,observed,system call 0x4b
+0x103EE0,SCUS_974.01,gs_get_h_param,GetGsHParam,gs,replace,observed,system call 0x4c
+0x103EF0,SCUS_974.01,gs_get_v_param,GetGsVParam,gs,replace,observed,system call 0x4d
+0x103F00,SCUS_974.01,gs_set_h_param,SetGsHParam,gs,replace,observed,system call 0x4e
+0x103F10,SCUS_974.01,gs_set_v_param,SetGsVParam,gs,replace,observed,system call 0x4f
+0x103F20,SCUS_974.01,kernel_rfu080,RFU080,kernel,replace,inferred,"system call 0x50; reserved number, not called"
+0x103F30,SCUS_974.01,kernel_rfu081,RFU081,kernel,replace,inferred,"system call 0x51; reserved number, not called"
+0x103F40,SCUS_974.01,kernel_rfu082,RFU082,kernel,replace,inferred,"system call 0x52; reserved number, not called"
+0x103F50,SCUS_974.01,kernel_rfu083,RFU083,kernel,replace,inferred,"system call -0x53; reserved number, not called"
+0x103F60,SCUS_974.01,kernel_rfu084,RFU084,kernel,replace,inferred,"system call 0x54; reserved number, not called"
+0x103F70,SCUS_974.01,kernel_rfu085,RFU085,kernel,replace,inferred,"system call -0x55; reserved number, not called"
+0x103F80,SCUS_974.01,kernel_rfu086,RFU086,kernel,replace,inferred,"system call 0x56; reserved number, not called"
+0x103F90,SCUS_974.01,kernel_rfu087,RFU087,kernel,replace,inferred,"system call 0x57; reserved number, not called"
+0x103FA0,SCUS_974.01,kernel_rfu088,RFU088,kernel,replace,inferred,"system call -0x58; reserved number, not called"
+0x103FB0,SCUS_974.01,kernel_rfu089,RFU089,kernel,replace,inferred,"system call 0x59; reserved number, not called"
+0x103FC0,SCUS_974.01,kernel_rfu090,RFU090,kernel,replace,inferred,"system call -0x5a; reserved number, not called"
+0x103FD0,SCUS_974.01,kernel_rfu091,RFU091,kernel,replace,inferred,"system call 0x5b; reserved number, not called"
+0x103FE0,SCUS_974.01,kernel_enable_intc_handler,EnableIntcHandler,interrupt,replace,observed,system call 0x5c
+0x103FF0,SCUS_974.01,kernel_i_enable_intc_handler,iEnableIntcHandler,interrupt,replace,observed,system call -0x5c
+0x104000,SCUS_974.01,kernel_disable_intc_handler,DisableIntcHandler,interrupt,replace,observed,system call 0x5d
+0x104010,SCUS_974.01,kernel_i_disable_intc_handler,iDisableIntcHandler,interrupt,replace,observed,system call -0x5d
+0x104020,SCUS_974.01,kernel_enable_dmac_handler,EnableDmacHandler,interrupt,replace,observed,system call 0x5e
+0x104030,SCUS_974.01,kernel_i_enable_dmac_handler,iEnableDmacHandler,interrupt,replace,observed,system call -0x5e
+0x104040,SCUS_974.01,kernel_disable_dmac_handler,DisableDmacHandler,interrupt,replace,observed,system call 0x5f
+0x104050,SCUS_974.01,kernel_i_disable_dmac_handler,iDisableDmacHandler,interrupt,replace,observed,system call -0x5f
+0x104060,SCUS_974.01,kernel_kseg0,KSeg0,kernel,replace,observed,system call 0x60
+0x104070,SCUS_974.01,kernel_enable_cache,EnableCache,cache,drop,observed,system call 0x61
+0x104080,SCUS_974.01,kernel_disable_cache,DisableCache,cache,drop,observed,system call 0x62
+0x104090,SCUS_974.01,kernel_get_cop0,GetCop0,kernel,replace,observed,system call 0x63
+0x1040A0,SCUS_974.01,kernel_flush_cache,FlushCache,cache,drop,observed,system call 0x64
+0x1040B0,SCUS_974.01,kernel_cpu_config,CpuConfig,kernel,replace,observed,system call 0x66
+0x1040C0,SCUS_974.01,kernel_i_get_cop0,iGetCop0,kernel,replace,observed,system call -0x67
+0x1040D0,SCUS_974.01,kernel_i_flush_cache,iFlushCache,cache,drop,observed,system call -0x68
+0x1040E0,SCUS_974.01,kernel_i_cpu_config,iCpuConfig,kernel,replace,observed,system call -0x6a
+0x1040F0,SCUS_974.01,sif_stop_dma,sceSifStopDma,sif,replace,observed,system call 0x6b
+0x104100,SCUS_974.01,timer_set_cpu_timer_handler,SetCPUTimerHandler,timer,replace,observed,system call 0x6c
+0x104110,SCUS_974.01,timer_set_cpu_timer,SetCPUTimer,timer,replace,observed,system call 0x6d
+0x104120,SCUS_974.01,kernel_set_osd_config_param2,SetOsdConfigParam2,kernel,replace,observed,system call 0x6e
+0x104130,SCUS_974.01,kernel_get_osd_config_param2,GetOsdConfigParam2,kernel,replace,observed,system call 0x6f
+0x104140,SCUS_974.01,gs_get_imr,GsGetIMR,gs,replace,observed,system call 0x70
+0x104150,SCUS_974.01,gs_i_get_imr,iGsGetIMR,gs,replace,observed,system call -0x70
+0x104160,SCUS_974.01,gs_put_imr,GsPutIMR,gs,replace,observed,system call 0x71
+0x104170,SCUS_974.01,gs_i_put_imr,iGsPutIMR,gs,replace,observed,system call -0x71
+0x104180,SCUS_974.01,kernel_set_pgif_handler,SetPgifHandler,kernel,replace,observed,system call 0x72
+0x104190,SCUS_974.01,gs_set_v_sync_flag,SetVSyncFlag,gs,replace,observed,system call 0x73
+0x1041A0,SCUS_974.01,kernel_set_syscall,SetSyscall,kernel,replace,observed,system call 0x74
+0x1041B0,SCUS_974.01,debug_print_raw,_print,debug,drop,observed,system call 0x75
+0x1041C0,SCUS_974.01,sif_dma_stat,sceSifDmaStat,sif,replace,observed,system call 0x76
+0x1041D0,SCUS_974.01,sif_i_dma_stat,isceSifDmaStat,sif,replace,observed,system call -0x76
+0x1041E0,SCUS_974.01,sif_set_dma,sceSifSetDma,sif,replace,observed,system call 0x77
+0x1041F0,SCUS_974.01,sif_i_set_dma,isceSifSetDma,sif,replace,observed,system call -0x77
+0x104200,SCUS_974.01,sif_set_d_chain,sceSifSetDChain,sif,replace,observed,system call 0x78
+0x104210,SCUS_974.01,sif_i_set_d_chain,isceSifSetDChain,sif,replace,observed,system call -0x78
+0x104220,SCUS_974.01,sif_set_reg,sceSifSetReg,sif,replace,observed,system call 0x79
+0x104230,SCUS_974.01,sif_get_reg,sceSifGetReg,sif,replace,observed,system call 0x7a
+0x104240,SCUS_974.01,kernel_exec_osd_raw,_ExecOSD,kernel,replace,observed,system call 0x7b
+0x104250,SCUS_974.01,debug_call,Deci2Call,debug,drop,observed,system call 0x7c
+0x104260,SCUS_974.01,kernel_ps_mode,PSMode,kernel,replace,observed,system call 0x7d
+0x104270,SCUS_974.01,kernel_machine_type,MachineType,kernel,replace,observed,system call 0x7e
+0x104280,SCUS_974.01,kernel_get_memory_size,GetMemorySize,kernel,replace,observed,system call 0x7f
+0x104290,SCUS_974.01,kernel_init_tlb_raw,_InitTLB,tlb,drop,observed,system call 0x82
+0x1042B0,SCUS_974.01,gs_v_sync,VSync,gs,replace,inferred,waits for the vertical blank interrupt flag
+0x104340,SCUS_974.01,gs_v_sync2,VSync2,gs,replace,inferred,"as 0x1042B0, also returns the GS status through SetVSyncFlag"
+0x104520,SCUS_974.01,libc_sbrk,sbrk,libc,replace,observed,grows the heap up to EndOfHeap
+0x104670,SCUS_974.01,kernel_sync_dcache_raw,_SyncDCache,cache,drop,inferred,cache op 0x14 over a range
+0x104718,SCUS_974.01,kernel_sync_dcache,SyncDCache,cache,drop,observed,aligns to 64 bytes and calls 0x104670
+0x104798,SCUS_974.01,kernel_i_sync_dcache,iSyncDCache,cache,drop,inferred,as SyncDCache without the interrupt guard
+0x1047B0,SCUS_974.01,kernel_invalid_dcache_raw,_InvalidDCache,cache,drop,inferred,cache op 0x16 over a range
+0x104858,SCUS_974.01,kernel_invalid_dcache,InvalidDCache,cache,drop,observed,aligns to 64 bytes and calls 0x1047B0
+0x1048D8,SCUS_974.01,kernel_i_invalid_dcache,iInvalidDCache,cache,drop,inferred,as InvalidDCache without the interrupt guard
+0x1048F0,SCUS_974.01,kernel_query_intr_context,QueryIntrContext,interrupt,replace,inferred,returns the inverted interrupt-enable bit
+0x104900,SCUS_974.01,kernel_disable_intc,DisableIntc,interrupt,replace,observed,wraps system call 0x15 with interrupts off
+0x104968,SCUS_974.01,kernel_enable_intc,EnableIntc,interrupt,replace,observed,wraps system call 0x14 with interrupts off
+0x1049D0,SCUS_974.01,kernel_disable_dmac,DisableDmac,interrupt,replace,observed,wraps system call 0x17 with interrupts off
+0x104A38,SCUS_974.01,kernel_enable_dmac,EnableDmac,interrupt,replace,observed,wraps system call 0x16 with interrupts off
+0x104AA0,SCUS_974.01,kernel_i_enable_intc,iEnableIntc,interrupt,replace,observed,wraps system call -0x1a
+0x104AC0,SCUS_974.01,kernel_i_disable_intc,iDisableIntc,interrupt,replace,observed,wraps system call -0x1b
+0x104AE0,SCUS_974.01,kernel_i_enable_dmac,iEnableDmac,interrupt,replace,observed,wraps system call -0x1c
+0x104B00,SCUS_974.01,kernel_i_disable_dmac,iDisableDmac,interrupt,replace,observed,wraps system call -0x1d
+0x104B20,SCUS_974.01,kernel_top_thread,topThread,kernel,replace,inferred,thread named SceKerneltopThread; runs queued wake-ups
+0x104BF8,SCUS_974.01,kernel_init_thread,InitThread,kernel,replace,observed,creates the thread named SceKerneltopThread
+0x104CE8,SCUS_974.01,kernel_i_wakeup_thread,iWakeupThread,kernel,replace,observed,system call -0x34 or queue command 0
+0x104D80,SCUS_974.01,kernel_i_rotate_thread_ready_queue,iRotateThreadReadyQueue,kernel,replace,inferred,queue command 1
+0x104E00,SCUS_974.01,kernel_i_suspend_thread,iSuspendThread,kernel,replace,observed,system call -0x38 or queue command 2
+0x104E98,SCUS_974.01,kernel_delay_thread,DelayThread,kernel,replace,observed,semaphore named SceKernelDelayThread
+0x104F60,SCUS_974.01,kernel_start_thread,StartThread,kernel,replace,observed,"clears a dormant thread's saved registers, then starts it"
+0x105100,SCUS_974.01,debug_open,sceDeci2Open,debug,drop,observed,Deci2Call 1
+0x105148,SCUS_974.01,debug_close,sceDeci2Close,debug,drop,observed,Deci2Call 2
+0x105170,SCUS_974.01,debug_req_send,sceDeci2ReqSend,debug,drop,observed,Deci2Call 3
+0x1051A0,SCUS_974.01,debug_poll,sceDeci2Poll,debug,drop,observed,Deci2Call 4
+0x105220,SCUS_974.01,debug_ex_send,sceDeci2ExSend,debug,drop,inferred,"Deci2Call -5, made on the TTY write event"
+0x105258,SCUS_974.01,debug_ex_recv,sceDeci2ExRecv,debug,drop,inferred,"Deci2Call -6, made on the TTY read event"
+0x105290,SCUS_974.01,debug_ex_req_send,sceDeci2ExReqSend,debug,drop,inferred,Deci2Call -7
+0x1052C0,SCUS_974.01,debug_ex_lock,sceDeci2ExLock,debug,drop,inferred,Deci2Call -8
+0x1052E8,SCUS_974.01,debug_ex_un_lock,sceDeci2ExUnLock,debug,drop,inferred,Deci2Call -9
+0x105310,SCUS_974.01,debug_kputs,kputs,debug,drop,inferred,Deci2Call 0x10
+0x105880,SCUS_974.01,debug_serial_putc,,debug,drop,observed,waits for and writes the serial port
+0x106B08,SCUS_974.01,debug_library_printf,scePrintf,debug,drop,inferred,prints most library error strings
+0x106C38,SCUS_974.01,sif_get_sreg,sceSifGetSreg,sif,replace,observed,reads the software register table
+0x106C50,SCUS_974.01,sif_set_sreg,sceSifSetSreg,sif,replace,observed,writes the software register table
+0x106C80,SCUS_974.01,sif_init_cmd,sceSifInitCmd,sif,replace,observed,sets up command DMA with the second processor
+0x106F00,SCUS_974.01,sif_exit_cmd,sceSifExitCmd,sif,replace,observed,removes the DMA channel 5 handler
+0x106F38,SCUS_974.01,sif_set_cmdbuffer,sceSifSetCmdBuffer,sif,replace,inferred,sets the user command table
+0x106F50,SCUS_974.01,sif_set_sys_cmdbuffer,sceSifSetSysCmdBuffer,sif,replace,inferred,sets the system command table
+0x106F68,SCUS_974.01,sif_add_cmd_handler,sceSifAddCmdHandler,sif,replace,observed,stores a command handler
+0x106FE0,SCUS_974.01,sif_remove_cmd_handler,sceSifRemoveCmdHandler,sif,replace,observed,clears a command handler
+0x107030,SCUS_974.01,sif_send_cmd_common,,sif,replace,observed,builds and sends a command packet
+0x107168,SCUS_974.01,sif_send_cmd,sceSifSendCmd,sif,replace,observed,calls 0x107030
+0x1071A8,SCUS_974.01,sif_i_send_cmd,isceSifSendCmd,sif,replace,observed,calls 0x107030 from interrupts
+0x1071E8,SCUS_974.01,sif_cmd_interrupt,,sif,replace,observed,DMA channel 5 handler added by 0x106C80
+0x107330,SCUS_974.01,kernel_write_back_dcache,sceSifWriteBackDCache,cache,drop,observed,writes back cache lines over a range
+0x1073E0,SCUS_974.01,sif_init_rpc,sceSifInitRpc,sif,replace,observed,sets up remote calls
+0x107580,SCUS_974.01,sif_exit_rpc,sceSifExitRpc,sif,replace,observed,undoes 0x1073E0
+0x1078C0,SCUS_974.01,sif_get_other_data,sceSifGetOtherData,sif,replace,observed,semaphore SceSifrpcGod
+0x107B88,SCUS_974.01,sif_bind_rpc,sceSifBindRpc,sif,replace,observed,semaphore SceSifrpcBind
+0x107D68,SCUS_974.01,sif_call_rpc,sceSifCallRpc,sif,replace,observed,semaphore SceSifrpcCall
+0x107F68,SCUS_974.01,sif_check_stat_rpc,sceSifCheckStatRpc,sif,replace,observed,returns whether a call is still running
+0x107FA8,SCUS_974.01,sif_set_rpc_queue,sceSifSetRpcQueue,sif,replace,inferred,initialises a queue for this thread
+0x108040,SCUS_974.01,sif_register_rpc,sceSifRegisterRpc,sif,replace,inferred,adds a server to a queue
+0x108110,SCUS_974.01,sif_remove_rpc,sceSifRemoveRpc,sif,replace,inferred,removes a server
+0x1081A8,SCUS_974.01,sif_remove_rpc_queue,sceSifRemoveRpcQueue,sif,replace,inferred,removes a queue
+0x108238,SCUS_974.01,sif_get_next_request,sceSifGetNextRequest,sif,replace,inferred,takes the next request
+0x108290,SCUS_974.01,sif_exec_request,sceSifExecRequest,sif,replace,inferred,runs a request
+0x108458,SCUS_974.01,sif_rpc_loop,sceSifRpcLoop,sif,replace,observed,endless request loop
+0x108CA8,SCUS_974.01,file_library_init,,file,replace,observed,adds the file command handlers
+0x108F40,SCUS_974.01,file_fs_reset,sceFsReset,file,replace,inferred,forgets the file service binding
+0x1091A8,SCUS_974.01,file_open,sceOpen,file,replace,observed,semaphore SceStdioOpenSema
+0x109438,SCUS_974.01,file_close,sceClose,file,replace,observed,semaphore SceStdioCloseSema
+0x1095B0,SCUS_974.01,file_lseek,sceLseek,file,replace,observed,semaphore SceStdioLseekSema
+0x1097F0,SCUS_974.01,file_read,sceRead,file,replace,observed,semaphore SceStdioReadSema
+0x109A60,SCUS_974.01,file_write,sceWrite,file,replace,observed,semaphore SceStdioWriteSema
+0x109D20,SCUS_974.01,file_ioctl,sceIoctl,file,replace,observed,semaphore SceStdioIoctlSema
+0x10A0A8,SCUS_974.01,file_ioctl2,sceIoctl2,file,replace,observed,semaphore SceStdioIoctl2Sema
+0x10A460,SCUS_974.01,file_mkdir,sceMkdir,file,replace,observed,semaphore SceStdioMkdirSema
+0x10A638,SCUS_974.01,file_format,sceFormat,file,replace,observed,semaphore SceStdioFormatSema
+0x10A8B8,SCUS_974.01,file_add_drv,sceAddDrv,file,replace,observed,semaphore SceStdioAddDrvSema
+0x10AAD0,SCUS_974.01,file_dclose,sceDclose,file,replace,observed,semaphore SceStdioDcloseSema
+0x10AC38,SCUS_974.01,file_dread,sceDread,file,replace,observed,semaphore SceStdioDreadSema
+0x10AD90,SCUS_974.01,file_getstat,sceGetstat,file,replace,observed,semaphore SceStdioGetstatSema
+0x10AF48,SCUS_974.01,file_chstat,sceChstat,file,replace,observed,semaphore SceStdioChstatSema
+0x10B198,SCUS_974.01,file_rename,sceRename,file,replace,observed,semaphore SceStdioRenameSema
+0x10B3C0,SCUS_974.01,file_sync,sceSync,file,replace,observed,semaphore SceStdioSyncSema
+0x10B570,SCUS_974.01,file_mount,sceMount,file,replace,observed,semaphore SceStdioMountSema
+0x10B810,SCUS_974.01,file_lseek64,sceLseek64,file,replace,observed,semaphore SceStdioLseek64Sema
+0x10BA50,SCUS_974.01,file_devctl,sceDevctl,file,replace,observed,semaphore SceStdioDevctlSema
+0x10BCF8,SCUS_974.01,file_symlink,sceSymlink,file,replace,observed,semaphore SceStdioSymlinkSema
+0x10BEF0,SCUS_974.01,file_readlink,sceReadlink,file,replace,observed,semaphore SceStdioReadlinkSema
+0x10C0D0,SCUS_974.01,iop_init_iop_heap,sceSifInitIopHeap,iop,drop,observed,binds service 0x80000003
+0x10C158,SCUS_974.01,iop_alloc_iop_heap,sceSifAllocIopHeap,iop,drop,observed,service 0x80000003 call 1
+0x10C1C8,SCUS_974.01,iop_alloc_sys_memory,sceSifAllocSysMemory,iop,drop,observed,service 0x80000003 call 4
+0x10C248,SCUS_974.01,iop_free_sys_memory,sceSifFreeSysMemory,iop,drop,inferred,service 0x80000003 call 2
+0x10C2C0,SCUS_974.01,iop_free_iop_heap,sceSifFreeIopHeap,iop,drop,inferred,calls 0x10C248
+0x10C440,SCUS_974.01,iop_query_max_free_mem_size,sceSifQueryMaxFreeMemSize,iop,drop,inferred,"printed as ""max"" in ""iop heap total/max"""
+0x10C4B0,SCUS_974.01,iop_query_total_free_mem_size,sceSifQueryTotalFreeMemSize,iop,drop,inferred,"printed as ""total"" in ""iop heap total/max"""
+0x10C620,SCUS_974.01,iop_bind_loader,,iop,drop,observed,binds service 0x80000006
+0x10C7B0,SCUS_974.01,iop_load_file_reset,sceSifLoadFileReset,iop,drop,inferred,forgets the loader binding
+0x10C9F0,SCUS_974.01,iop_stop_module,sceSifStopModule,iop,drop,inferred,service 0x80000006 call 7
+0x10CBF8,SCUS_974.01,iop_unload_module,sceSifUnloadModule,iop,drop,inferred,service 0x80000006 call 8
+0x10CC88,SCUS_974.01,iop_search_module_by_name,sceSifSearchModuleByName,iop,drop,inferred,service 0x80000006 call 9
+0x10CDD8,SCUS_974.01,iop_load_module_buffer,sceSifLoadModuleBuffer,iop,drop,inferred,loads a module already in memory
+0x10D020,SCUS_974.01,iop_load_module,sceSifLoadModule,iop,drop,observed,loads a module by path
+0x10D040,SCUS_974.01,iop_load_start_module,sceSifLoadStartModule,iop,drop,observed,loads a module and returns its start result
+0x10D168,SCUS_974.01,iop_load_elf_part,sceSifLoadElfPart,iop,drop,inferred,loads one section of a program
+0x10D188,SCUS_974.01,iop_load_elf,sceSifLoadElf,iop,drop,inferred,loads every section of a program
+0x10D1B0,SCUS_974.01,iop_get_iop_addr,sceSifGetIopAddr,iop,drop,inferred,service 0x80000006 call 3
+0x10D2A0,SCUS_974.01,iop_set_iop_addr,sceSifSetIopAddr,iop,drop,inferred,service 0x80000006 call 2
+0x10D380,SCUS_974.01,iop_reset_iop,sceSifResetIop,iop,drop,inferred,sends the reset command
+0x10D4D8,SCUS_974.01,iop_is_alive_iop,sceSifIsAliveIop,iop,drop,inferred,tests a status bit
+0x10D500,SCUS_974.01,iop_sync_iop,sceSifSyncIop,iop,drop,inferred,waits for the reset to finish
+0x10D550,SCUS_974.01,iop_reboot_iop,sceSifRebootIop,iop,drop,observed,uses rom0:UDNL
+0x10D748,SCUS_974.01,kernel_copy,Copy,kernel,replace,observed,system call 0x5a
+0x10D790,SCUS_974.01,kernel_get_entry_address,GetEntryAddress,kernel,replace,observed,system call 0x5b
+0x10D7A0,SCUS_974.01,kernel_set_syscall_10d7a0,SetSyscall,kernel,replace,observed,system call 0x74
+0x10D878,SCUS_974.01,kernel_put_tlb_entry,PutTLBEntry,tlb,drop,observed,system call 0x55
+0x10D888,SCUS_974.01,kernel_i_put_tlb_entry,iPutTLBEntry,tlb,drop,observed,system call -0x55
+0x10D898,SCUS_974.01,kernel_set_tlb_entry_raw,_SetTLBEntry,tlb,drop,observed,system call 0x56
+0x10D8D8,SCUS_974.01,kernel_i_set_tlb_entry,iSetTLBEntry,tlb,drop,observed,system call -0x56
+0x10D8E8,SCUS_974.01,kernel_get_tlb_entry,GetTLBEntry,tlb,drop,observed,system call 0x57
+0x10D8F8,SCUS_974.01,kernel_i_get_tlb_entry,iGetTLBEntry,tlb,drop,observed,system call -0x57
+0x10D908,SCUS_974.01,kernel_probe_tlb_entry,ProbeTLBEntry,tlb,drop,observed,system call 0x58
+0x10D918,SCUS_974.01,kernel_i_probe_tlb_entry,iProbeTLBEntry,tlb,drop,observed,system call -0x58
+0x10D928,SCUS_974.01,kernel_expand_scratch_pad,ExpandScratchPad,tlb,drop,observed,system call 0x59
+0x10D938,SCUS_974.01,kernel_init_tlb,InitTLB,tlb,drop,observed,calls 0x10D978 on 32 MB machines
+0x10D978,SCUS_974.01,kernel_init_tlb32_mb,InitTLB32MB,tlb,drop,observed,prints the TLB layout strings
+0x10DB80,SCUS_974.01,kernel_tlb_refill_handler,,tlb,drop,inferred,installed by SetVTLBRefillHandler at 0x10D660
+0x10DEE0,SCUS_974.01,kernel_d_intr,DIntr,interrupt,replace,observed,turns interrupts off and returns whether they were on
+0x10DF30,SCUS_974.01,kernel_e_intr,EIntr,interrupt,replace,observed,turns interrupts on
+0x10DFB8,SCUS_974.01,kernel_copy_10dfb8,Copy,kernel,replace,observed,system call 0x5a
+0x10E040,SCUS_974.01,kernel_find_address,FindAddress,kernel,replace,observed,system call 0x83
+0x10E188,SCUS_974.01,kernel_set_syscall_10e188,SetSyscall,kernel,replace,observed,system call 0x74
+0x10E198,SCUS_974.01,kernel_library_init,InitLibKernel,kernel,replace,inferred,called from the entry point; runs the library set-up and kernel patches
+0x10E1F0,SCUS_974.01,kernel_set_syscall_10e1f0,SetSyscall,kernel,replace,observed,system call 0x74
+0x10E200,SCUS_974.01,kernel_copy_10e200,Copy,kernel,replace,observed,system call 0x5a
+0x10E248,SCUS_974.01,kernel_get_entry_address_10e248,GetEntryAddress,kernel,replace,observed,system call 0x5b
+0x10E370,SCUS_974.01,kernel_copy_10e370,Copy,kernel,replace,observed,system call 0x5a
+0x10E3B0,SCUS_974.01,kernel_set_syscall_10e3b0,SetSyscall,kernel,replace,observed,system call 0x74
+0x10E4E0,SCUS_974.01,kernel_exec_ps2,ExecPS2,kernel,replace,observed,wraps system call 0x7
+0x10E550,SCUS_974.01,kernel_load_exec_ps2,LoadExecPS2,kernel,replace,observed,wraps system call 0x6
+0x10E598,SCUS_974.01,kernel_exit,Exit,kernel,replace,observed,wraps system call 0x4
+0x10E5C0,SCUS_974.01,kernel_exec_osd,ExecOSD,kernel,replace,observed,wraps system call 0x7b
+0x10E610,SCUS_974.01,kernel_set_syscall_10e610,SetSyscall,kernel,replace,observed,system call 0x74
+0x10E620,SCUS_974.01,kernel_copy_10e620,Copy,kernel,replace,observed,system call 0x5a
+0x10E668,SCUS_974.01,kernel_get_entry_address_10e668,GetEntryAddress,kernel,replace,observed,system call 0x5b
+0x10E678,SCUS_974.01,timer_patch_kernel,,timer,replace,inferred,installs the kernel patch at 0x80076000 when timer 3 is idle
+0x10E750,SCUS_974.01,timer_write_uncached,,timer,replace,observed,writes one uncached register with interrupts off
+0x10E7C0,SCUS_974.01,timer2_set_count,,timer,replace,observed,writes register 0x10001000
+0x10E7D0,SCUS_974.01,timer2_set_mode,,timer,replace,observed,writes register 0x10001010
+0x10E7E0,SCUS_974.01,timer2_set_compare,,timer,replace,observed,writes register 0x10001020
+0x10E7F0,SCUS_974.01,timer_init_timer,InitTimer,timer,replace,inferred,adds interrupt handler 11 and sets timer 2 up
+0x10E948,SCUS_974.01,timer_end_timer,EndTimer,timer,replace,inferred,removes the timer 2 interrupt handler
+0x10EA00,SCUS_974.01,timer_get_timer_pre_scale_factor,GetTimerPreScaleFactor,timer,replace,inferred,returns the clock bits of timer 2
+0x10EA30,SCUS_974.01,timer_start_timer,StartTimer,timer,replace,inferred,sets the run bit of timer 2
+0x10EAC0,SCUS_974.01,timer_stop_timer,StopTimer,timer,replace,inferred,clears the run bit of timer 2
+0x10EB40,SCUS_974.01,timer_set_next_alarm,,timer,replace,observed,programs the next compare value of timer 2
+0x10ED90,SCUS_974.01,timer2_interrupt,,timer,replace,observed,interrupt handler added by 0x10E7F0
+0x10F038,SCUS_974.01,timer_i_get_timer_system_time,iGetTimerSystemTime,timer,replace,inferred,64-bit time from timer 2
+0x10F088,SCUS_974.01,timer_get_timer_system_time,GetTimerSystemTime,timer,replace,inferred,as 0x10F038 with interrupts off
+0x119A18,SCUS_974.01,cdvd_callback,sceCdCallback,cdvd,replace,inferred,swaps the finished-command callback
+0x119B68,SCUS_974.01,cdvd_search_file_common,,cdvd,replace,observed,"prints ""Libcdvd bind err CdSearchFile"""
+0x119E68,SCUS_974.01,cdvd_search_file,sceCdSearchFile,cdvd,replace,observed,calls 0x119B68
+0x119FE0,SCUS_974.01,cdvd_drive_ready,,cdvd,replace,inferred,N command 0xE; sceCdRead gives up when it returns 6
+0x11A078,SCUS_974.01,cdvd_sync,sceCdSync,cdvd,replace,observed,"prints ""N cmd wait"""
+0x11A118,SCUS_974.01,cdvd_sync_s,sceCdSyncS,cdvd,replace,observed,"prints ""S cmd wait"""
+0x11A390,SCUS_974.01,cdvd_init,sceCdInit,cdvd,replace,observed,"prints ""CD_Init"""
+0x11A678,SCUS_974.01,cdvd_disk_ready_old,sceCdDiskReady,cdvd,replace,observed,"prints ""OLD DiskReady Call"""
+0x11A890,SCUS_974.01,cdvd_disk_ready,sceCdDiskReady,cdvd,replace,observed,"prints ""NEW DiskReady Call"""
+0x11AAB0,SCUS_974.01,cdvd_get_read_pos,sceCdGetReadPos,cdvd,replace,inferred,returns progress only while a read runs
+0x11AAE0,SCUS_974.01,cdvd_read,sceCdRead,cdvd,replace,observed,"prints ""call cdread cmd"""
+0x11AD80,SCUS_974.01,cdvd_get_error,sceCdGetError,cdvd,replace,inferred,S command 4
+0x11AE18,SCUS_974.01,cdvd_power_off,sceCdPowerOff,cdvd,replace,inferred,S command 0x21
+0x11AED0,SCUS_974.01,cdvd_mmode,sceCdMmode,cdvd,replace,inferred,S command 0x22
+0x11AFA0,SCUS_974.01,cdvd_chg_sys,sceCdChgSys,cdvd,replace,observed,error string names it
+0x11AFC8,SCUS_974.01,cdvd_read_clock,sceCdReadClock,cdvd,replace,inferred,"S command 1, copies 8 bytes of clock data"
+0x11B088,SCUS_974.01,cdvd_st_init,sceCdStInit,cdvd,replace,inferred,stream call through 0x11B400
+0x11B0B8,SCUS_974.01,cdvd_st_start,sceCdStStart,cdvd,replace,inferred,stream call 1
+0x11B150,SCUS_974.01,cdvd_st_stop,sceCdStStop,cdvd,replace,inferred,stream call 3
+0x11B188,SCUS_974.01,cdvd_st_read,sceCdStRead,cdvd,replace,observed,log string names it
+0x11B310,SCUS_974.01,cdvd_st_pause,sceCdStPause,cdvd,replace,observed,log string names it
+0x11B360,SCUS_974.01,cdvd_st_resume,sceCdStResume,cdvd,replace,observed,log string names it
+0x11B3B8,SCUS_974.01,cdvd_st_stat,sceCdStStat,cdvd,replace,observed,log string names it
+0x11B400,SCUS_974.01,cdvd_stream_command,,cdvd,replace,observed,"prints ""call cdreadstm cmd"""
+0x1288D8,SCUS_974.01,gs_reset_graph,sceGsResetGraph,gs,replace,observed,resets the GS and sets the video mode
+0x128A68,SCUS_974.01,gs_get_g_param,sceGsGetGParam,gs,replace,observed,returns the shared GS settings
+0x128A78,SCUS_974.01,gs_reset_path,sceGsResetPath,gs,replace,observed,"resets VIF1, VU1 and GIF"
+0x128AE0,SCUS_974.01,gs_read_rom_version,,gs,replace,observed,reads rom0:ROMVER
+0x128B80,SCUS_974.01,gs_get_dx_dy_offset_raw,_GetGsDxDyOffset,gs,replace,observed,system call 0x80
+0x128B90,SCUS_974.01,gs_set_def_disp_env,sceGsSetDefDispEnv,gs,replace,inferred,fills the display registers struct
+0x128F08,SCUS_974.01,gs_put_disp_env,sceGsPutDispEnv,gs,replace,observed,writes the display registers
+0x128FC8,SCUS_974.01,gs_zbufaddr,sceGszbufaddr,gs,replace,inferred,works out the Z buffer address
+0x129090,SCUS_974.01,gs_set_def_draw_env,sceGsSetDefDrawEnv,gs,replace,inferred,fills the draw registers struct
+0x129278,SCUS_974.01,gs_set_def_clear,sceGsSetDefClear,gs,replace,inferred,fills the clear packet
+0x129380,SCUS_974.01,gs_put_draw_env,sceGsPutDrawEnv,gs,replace,observed,sends the draw struct by GIF DMA
+0x129468,SCUS_974.01,gs_sync_v,sceGsSyncV,gs,replace,observed,waits for vertical blank and returns the field
+0x129500,SCUS_974.01,gs_sync_path,sceGsSyncPath,gs,replace,observed,"waits for DMA, VIF1, VU1 and GIF; prints their registers on timeout"
+0x129818,SCUS_974.01,gs_set_def_load_image,sceGsSetDefLoadImage,gs,replace,inferred,fills an image upload packet
+0x129A00,SCUS_974.01,gs_set_def_store_image,sceGsSetDefStoreImage,gs,replace,inferred,fills an image read-back packet
+0x129B40,SCUS_974.01,gs_exec_load_image,sceGsExecLoadImage,gs,replace,observed,sends an image to video memory
+0x129CC0,SCUS_974.01,gs_exec_store_image,sceGsExecStoreImage,gs,replace,observed,error string names it
+0x12A350,SCUS_974.01,gs_sync_v_callback,sceGsSyncVCallback,gs,replace,observed,sets the vertical blank interrupt handler
+0x12A3F0,SCUS_974.01,gs_put_imr_12a3f0,sceGsPutIMR,gs,replace,observed,swaps the GS interrupt mask
+0x12A430,SCUS_974.01,gs_set_half_offset,sceGsSetHalfOffset,gs,replace,inferred,shifts the draw offset by half a line
+0x12A4B8,SCUS_974.01,gs_set_def_draw_env2,sceGsSetDefDrawEnv2,gs,replace,inferred,second-context version of 0x129090
+0x12A698,SCUS_974.01,gs_set_half_offset2,sceGsSetHalfOffset2,gs,replace,inferred,second-context version of 0x12A430
+0x12A720,SCUS_974.01,gs_set_def_dbuff_dc,sceGsSetDefDBuffDc,gs,replace,inferred,fills the double buffer struct
+0x12AA08,SCUS_974.01,gs_swap_dbuff_dc,sceGsSwapDBuffDc,gs,replace,inferred,shows one buffer and draws to the other
+0x12AA68,SCUS_974.01,gs_get_imr_12aa68,sceGsGetIMR,gs,replace,observed,returns the GS interrupt mask
+0x1A2630,SCUS_974.01,crypt_seed_from_timers,,timer,replace,inferred,mixes the four hardware timers into the online library's random seed
+0x1CDD18,SCUS_974.01,usbkb_init,sceUsbKbInit,keyboard,replace,observed,binds service 0x80000211
+0x1CDF10,SCUS_974.01,usbkb_end,sceUsbKbEnd,keyboard,replace,observed,removes its interrupt handler
+0x1CDFD8,SCUS_974.01,usbkb_get_info,sceUsbKbGetInfo,keyboard,replace,observed,error string names it
+0x1CE080,SCUS_974.01,usbkb_read,sceUsbKbRead,keyboard,replace,observed,error string names it
+0x1CE160,SCUS_974.01,usbkb_get_location,sceUsbKbGetLocation,keyboard,replace,observed,error string names it
+0x1CE240,SCUS_974.01,usbkb_set_led_status,sceUsbKbSetLEDStatus,keyboard,replace,observed,error string names it
+0x1CE318,SCUS_974.01,usbkb_set_led_mode,sceUsbKbSetLEDMode,keyboard,replace,observed,error string names it
+0x22E190,SYSTEM.BIN,frame_finish,,draw,rework,inferred,"closes the frame: times it with timer 1, flushes the draw queue, then swaps buffers"
+0x22FB80,SYSTEM.BIN,vif0_reset,,draw,rework,observed,resets VIF0 and VU0
+0x22FBE0,SYSTEM.BIN,sound_remote_init,sceSdRemoteInit,sound,replace,observed,error string names it
+0x22FC90,SYSTEM.BIN,sound_trans_to_iop,sceSdTransToIOP,sound,replace,inferred,sends one block by SIF DMA
+0x22FD38,SYSTEM.BIN,sound_remote,sceSdRemote,sound,replace,inferred,sends a sound call to the service bound at 0x22FBE0
+0x2300C0,SYSTEM.BIN,pad_init,scePadInit,pad,replace,observed,binds service 0x80000100
+0x230340,SYSTEM.BIN,pad_end,scePadEnd,pad,replace,inferred,libpad call 0xF
+0x2304E8,SYSTEM.BIN,pad_port_open,scePadPortOpen,pad,replace,observed,error strings match
+0x2306D0,SYSTEM.BIN,pad_port_close,scePadPortClose,pad,replace,inferred,libpad call 0xE
+0x230788,SYSTEM.BIN,pad_get_report,,pad,replace,inferred,copies the newest report from the DMA buffer
+0x2308E0,SYSTEM.BIN,pad_get_frame_count,scePadGetFrameCount,pad,replace,inferred,returns the report counter
+0x230938,SYSTEM.BIN,pad_read,scePadRead,pad,replace,inferred,copies the button data out
+0x2309B0,SYSTEM.BIN,pad_get_state,scePadGetState,pad,replace,inferred,"returns 99 when closed, and 6 reads as 5"
+0x230A28,SYSTEM.BIN,pad_state_int_to_str,scePadStateIntToStr,pad,replace,inferred,maps state 0 to 7 to text
+0x230B18,SYSTEM.BIN,pad_get_req_state,scePadGetReqState,pad,replace,inferred,returns the request state
+0x230B70,SYSTEM.BIN,pad_req_int_to_str,scePadReqIntToStr,pad,replace,inferred,maps state 0 to 3 to text
+0x230BA8,SYSTEM.BIN,pad_info_act,scePadInfoAct,pad,replace,inferred,reads the actuator table
+0x230CC0,SYSTEM.BIN,pad_info_comb,scePadInfoComb,pad,replace,inferred,reads the actuator combination table
+0x230DD8,SYSTEM.BIN,pad_info_mode,scePadInfoMode,pad,replace,inferred,reads the mode table
+0x230F10,SYSTEM.BIN,pad_set_main_mode,scePadSetMainMode,pad,replace,inferred,libpad call 6
+0x230FC8,SYSTEM.BIN,pad_set_act_direct,scePadSetActDirect,pad,replace,inferred,queues actuator values
+0x231090,SYSTEM.BIN,pad_set_act_align,scePadSetActAlign,pad,replace,inferred,libpad call 8
+0x2312C8,SYSTEM.BIN,pad_info_press_mode,scePadInfoPressMode,pad,replace,inferred,tests the button mask for 0x3FFFF
+0x231328,SYSTEM.BIN,pad_enter_press_mode,scePadEnterPressMode,pad,replace,inferred,sets the button mask to 0xFFF
+0x231380,SYSTEM.BIN,pad_exit_press_mode,scePadExitPressMode,pad,replace,inferred,sets the button mask to 0
+0x2314A8,SYSTEM.BIN,pad_get_port_max,scePadGetPortMax,pad,replace,inferred,libpad call 0xC
+0x231510,SYSTEM.BIN,pad_get_slot_max,scePadGetSlotMax,pad,replace,inferred,libpad call 0xD
+0x231780,SYSTEM.BIN,mc_init,sceMcInit,memcard,replace,observed,error strings match
+0x2319A8,SYSTEM.BIN,mc_end,sceMcEnd,memcard,replace,inferred,deletes the library semaphores
+0x231A10,SYSTEM.BIN,mc_change_thread_priority,sceMcChangeThreadPriority,memcard,replace,inferred,libmc call 0x14
+0x231AD0,SYSTEM.BIN,mc_get_slot_max,sceMcGetSlotMax,memcard,replace,inferred,libmc call 0x15
+0x231B90,SYSTEM.BIN,mc_open,sceMcOpen,memcard,replace,inferred,libmc call 2
+0x231CB8,SYSTEM.BIN,mc_mkdir,sceMcMkdir,memcard,replace,inferred,calls 0x231B90 and records command 0xB
+0x231CF0,SYSTEM.BIN,mc_close,sceMcClose,memcard,replace,inferred,libmc call 3
+0x231DB0,SYSTEM.BIN,mc_seek,sceMcSeek,memcard,replace,inferred,libmc call 4
+0x231F40,SYSTEM.BIN,mc_read,sceMcRead,memcard,replace,inferred,libmc call 5
+0x232058,SYSTEM.BIN,mc_write,sceMcWrite,memcard,replace,inferred,libmc call 6
+0x2321D0,SYSTEM.BIN,mc_sync,sceMcSync,memcard,replace,inferred,"waits for, or polls, the last command"
+0x2322F0,SYSTEM.BIN,mc_get_info,sceMcGetInfo,memcard,replace,inferred,libmc call 1
+0x232470,SYSTEM.BIN,mc_ud_check_new_card,sceMcUdCheckNewCard,memcard,replace,observed,error string names it
+0x2324E0,SYSTEM.BIN,mc_get_dir,sceMcGetDir,memcard,replace,inferred,libmc call 0xD
+0x2326C0,SYSTEM.BIN,mc_chdir,sceMcChdir,memcard,replace,inferred,libmc call 0xC
+0x232800,SYSTEM.BIN,mc_format,sceMcFormat,memcard,replace,inferred,libmc call 0x10
+0x2328D0,SYSTEM.BIN,mc_delete,sceMcDelete,memcard,replace,inferred,libmc call 0xF
+0x2329F0,SYSTEM.BIN,mc_flush,sceMcFlush,memcard,replace,inferred,libmc call 0xA
+0x232AB0,SYSTEM.BIN,mc_set_file_info,sceMcSetFileInfo,memcard,replace,inferred,libmc call 0xE
+0x232C80,SYSTEM.BIN,mc_rename,sceMcRename,memcard,replace,inferred,libmc call 0xE with a new name
+0x232DD8,SYSTEM.BIN,mc_unformat,sceMcUnformat,memcard,replace,inferred,libmc call 0x11
+0x232EA8,SYSTEM.BIN,mc_get_ent_space,sceMcGetEntSpace,memcard,replace,inferred,libmc call 0x12
+0x233660,SYSTEM.BIN,clock_get_local_timefrom_rtc,sceScfGetLocalTimefromRTC,clock,replace,inferred,adds the console's time zone and summer time
+0x233730,SYSTEM.BIN,mtap_init,sceMtapInit,multitap,replace,observed,error strings match
+0x233850,SYSTEM.BIN,mtap_port_open,sceMtapPortOpen,multitap,replace,observed,error string names it
+0x2338C0,SYSTEM.BIN,mtap_port_close,sceMtapPortClose,multitap,replace,observed,error string names it
+0x233A10,SYSTEM.BIN,mtap_get_connection,sceMtapGetConnection,multitap,replace,observed,error string names it
+0x233A80,SYSTEM.BIN,mtap_change_thread_priority,sceMtapChangeThreadPriority,multitap,replace,observed,error string names it
+0x233AF0,SYSTEM.BIN,mtap_get_mod_version,sceMtapGetModVersion,multitap,replace,observed,error string names it
+0x23A490,SYSTEM.BIN,gif_packet_flush,,draw,rework,inferred,"ends the packet, sends it by GIF DMA and switches buffer"
+0x23A810,SYSTEM.BIN,gif_dma_wait,,draw,rework,observed,polls DMA channel 2 until it stops
+0x23A850,SYSTEM.BIN,gs_init,,draw,rework,observed,"gs.cpp; resets the GS, makes the frame buffers, sets the vertical blank handler"
+0x23AB90,SYSTEM.BIN,gs_frame_reset,,draw,rework,inferred,sends the draw settings and a clear packet for the next buffer
+0x23B800,SYSTEM.BIN,gs_vblank_handler,,draw,rework,observed,"installed by gs_init; counts frames, shows the buffer, wakes the main thread"
+0x23B8C0,SYSTEM.BIN,gs_swap_buffers,,draw,rework,inferred,"waits for the other field, restarts timer 1, swaps the double buffer"
+0x23C080,SYSTEM.BIN,gs_wait_vblank,,draw,rework,observed,jumps to sceGsSyncV
+0x23C090,SYSTEM.BIN,gs_wait_idle,,draw,rework,observed,jumps to sceGsSyncPath
+0x23C530,SYSTEM.BIN,gif_chain_send_wait,,draw,rework,observed,sends a GIF DMA chain and waits for it
+0x23F6D0,SYSTEM.BIN,gif_chain_start,,draw,rework,observed,starts the waiting GIF DMA chain
+0x23F730,SYSTEM.BIN,gif_chain_start_safe,,draw,rework,observed,calls 0x23F6D0 with both DMA interrupts off
+0x242FC0,SYSTEM.BIN,vif1_send_chains,,draw,rework,observed,"sends a list of VIF1 DMA chains, waiting before each"
+0x2432C0,SYSTEM.BIN,draw_queue_start_gif,,draw,rework,inferred,starts the next texture transfer of the draw queue
+0x243490,SYSTEM.BIN,draw_queue_gif_interrupt,,draw,rework,observed,DMA channel 2 handler added by 0x243980
+0x2435A0,SYSTEM.BIN,draw_queue_vif1_interrupt,,draw,rework,observed,DMA channel 1 handler added by 0x243980
+0x2436B0,SYSTEM.BIN,draw_queue_start_vif1,,draw,rework,inferred,starts the next model batch once its textures are in
+0x243980,SYSTEM.BIN,draw_queue_init,,draw,rework,observed,vif1pkt.cpp; allocates the queues and adds both DMA handlers
+0x243F50,SYSTEM.BIN,draw_queue_begin,,draw,rework,inferred,swaps the two queues and starts sending
+0x244230,SYSTEM.BIN,vu0_upload_program,,draw,rework,inferred,resets VU0 and sends the chain at 0x32BF80

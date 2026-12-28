@@ -17,6 +17,6 @@ Put your ordered `.hsgf` packages into a TOML profile and apply them to produce 
 
 ## 3. Convert and compile
 
-Use the pinned build steps in `third_party/hsgf-decomp/tools/recomp/README.md` with the patched extraction as the source tree. Regenerate converted C++, VU programs, and the final executable after applying patches to program files. Keep generated outputs under a local work directory; do not commit them.
+Use the pinned build steps in `recipe/tools/recomp/README.md` with the patched extraction as the source tree. Regenerate converted C++, VU programs, and the final executable after applying patches to program files. Keep generated outputs under a local work directory; do not commit them.
 
-The build requires the upstream runtime patch in `third_party/hsgf-decomp/tools/recomp/runtime.patch`, the raylib patch in `third_party/hsgf-decomp/tools/recomp/raylib.patch`, SDL, raylib, and paraLLEl-GS. Their revisions and CMake flags are listed in that README. `third_party/PS2Recomp` is pinned to `d21b8ac` and is kept unmodified; apply patches in a working copy.
+The build requires the upstream runtime patch in `recipe/tools/recomp/runtime.patch`, the raylib patch in `recipe/tools/recomp/raylib.patch`, SDL, raylib, and paraLLEl-GS. Their revisions and CMake flags are listed in that README. `third_party/PS2Recomp` is pinned to `d21b8ac` and is kept unmodified; apply patches in a working copy.

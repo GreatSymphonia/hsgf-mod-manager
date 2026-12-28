@@ -32,9 +32,9 @@ uv run pytest
 
 See the [GitHub Wiki](https://github.com/GreatSymphonia/hsgf-mod-manager/wiki) for the user guide and the [experimental format notes](DOCS_FORMAT_V1.md).
 
-## Submodules
+## Build inputs
 
-- `third_party/hsgf-decomp`: pinned source of our HSGF recompilation (tools, function maps, runtime patches, and the format decision record).
+- `recipe/`: the vendored HSGF recompilation recipe (build scripts, runtime patches, port headers, and function lists), exported from the private research repository. See `recipe/README.md` for provenance and sync rules.
 - `third_party/PS2Recomp`: pinned upstream PS2Recomp at `d21b8ac` (GPL-3.0).
 
 Clone with `--recurse-submodules`. Our patches are applied by the build backend to a working copy of the pinned PS2Recomp source; the submodule itself stays unmodified.

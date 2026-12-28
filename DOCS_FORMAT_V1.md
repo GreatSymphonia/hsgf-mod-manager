@@ -27,4 +27,4 @@ The manifest declares:
 
 Validation rejects absolute paths, `..`, duplicate or case-colliding ZIP entries, symlinks, encrypted entries, unlisted members, checksum mismatches, and missing or changed base files. Apply runs `git apply --binary --check` before modifying the staging tree and checks every result hash afterwards.
 
-The canonical design discussion is `docs/decisions/2026-12-28-hsgf-package-format.md` in `third_party/hsgf-decomp`.
+The canonical design discussion is `docs/decisions/2026-12-28-hsgf-package-format.md` in the private `hsgf-decomp` research repository.

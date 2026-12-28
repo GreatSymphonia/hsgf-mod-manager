@@ -11,9 +11,9 @@ The submodule is unmodified upstream source. The MIT license at the root of this
 
 ## HSGF recompilation source
 
-- Repository: <https://github.com/GreatSymphonia/hsgf-decomp>
-- Pinned revision: recorded by the `third_party/hsgf-decomp` Git submodule.
-- The submodule is included as a build input; it is not relicensed by this repository's MIT license.
+- Upstream research repository: <https://github.com/GreatSymphonia/hsgf-decomp> (private).
+- Location: `recipe/`, a verbatim vendored export of revision `984ad3f18922327ec855ea54ebb16c3cadff3f8c` (branch `recomp/linux-preview`); see `recipe/README.md`.
+- The recipe is included as a build input; it is not relicensed by this repository's MIT license.
 
 ## Build-time dependencies
 
