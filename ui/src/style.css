@@ -98,6 +98,19 @@ main {
   color: var(--muted);
 }
 
+.iso-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.iso-row input {
+  flex: 1;
+}
+
+.iso-row button {
+  flex: 0 0 auto;
+}
+
 .grid {
   display: flex;
   gap: 0.8rem;

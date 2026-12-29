@@ -1,5 +1,6 @@
 <script>
   import { invoke } from "@tauri-apps/api/core";
+  import { open } from "@tauri-apps/plugin-dialog";
 
   let iso = $state("");
   let name = $state("hsgf");
@@ -74,6 +75,16 @@
     }
   }
 
+  async function browseIso() {
+    const selected = await open({
+      title: "Select Hot Shots Golf Fore! ISO",
+      filters: [{ name: "PS2 disc", extensions: ["iso", "bin", "cue"] }],
+      multiple: false,
+      directory: false,
+    });
+    if (typeof selected === "string") iso = selected;
+  }
+
   async function showPlan() {
     if (!iso || busy) return;
     busy = true;
@@ -99,13 +110,16 @@
   <section class="card">
     <div class="field">
       <label for="iso">ISO path</label>
-      <input
-        id="iso"
-        type="text"
-        bind:value={iso}
-        placeholder="/path/to/Hot Shots Golf Fore! (USA).iso"
-        spellcheck="false"
-      />
+      <div class="iso-row">
+        <input
+          id="iso"
+          type="text"
+          bind:value={iso}
+          placeholder="/path/to/Hot Shots Golf Fore! (USA).iso"
+          spellcheck="false"
+        />
+        <button type="button" class="secondary" onclick={browseIso}>Browse…</button>
+      </div>
     </div>
 
     <div class="grid">
