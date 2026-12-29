@@ -1,6 +1,6 @@
 # Requirements and Setup
 
-Version 1 runs on **Linux/NixOS** with Nix flakes enabled and on **Windows 10/11**. macOS is planned for a later version.
+The tool runs on **Linux/NixOS** with Nix flakes enabled and on **Windows 10/11**. macOS is planned for a later version.
 
 ## Requirements (Linux)
 

@@ -1,6 +1,6 @@
 # Experimental `.hsgf` Patch Package Format (Version 1)
 
-> Status: experimental. The format can change before 1.0.
+> Replaced by [version 2](Package-Format-v2.md). The tool still reads and applies version 1 packages, but no longer makes them.
 
 A `.hsgf` file is a ZIP archive:
 

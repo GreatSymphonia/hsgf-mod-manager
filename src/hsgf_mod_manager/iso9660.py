@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
@@ -159,13 +160,17 @@ def read_iso_file(image_path: str | Path, entry: IsoEntry) -> bytes:
         return _read_at(image, entry.extent * SECTOR_SIZE, entry.size)
 
 
-def extract_iso(image_path: str | Path, output_dir: str | Path) -> IsoIdentity:
-    """Extract regular files using validated ISO paths; never writes into the image."""
+def extract_iso(
+    image_path: str | Path, output_dir: str | Path, paths: Collection[str] | None = None
+) -> IsoIdentity:
+    """Extract regular files, or only those in ``paths``; never writes into the image."""
     identity = inspect_iso(image_path)
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=True)
     with Path(image_path).open("rb") as image:
         for entry in identity.files:
+            if paths is not None and entry.path not in paths:
+                continue
             relative = PurePosixPath(entry.path)
             if relative.is_absolute() or ".." in relative.parts:
                 raise IsoError(f"Unsafe path in image: {entry.path}")

@@ -10,13 +10,14 @@ from hsgf_mod_manager.build import (
     BuildConfig,
     BuildError,
     build_list,
-    chain_packages,
     cmake_args,
     find_decomp,
     plan,
+    prepare_packages,
     run_build,
     step_status,
 )
+from hsgf_mod_manager.package import PackageError, create_package, validate_package
 
 
 def _decomp(root: Path) -> Path:
@@ -242,9 +243,7 @@ def test_build_list_renders_plan(tmp_path: Path):
     assert "pending" in text
 
 
-def test_chain_packages_applies_in_order(tmp_path: Path):
-    from hsgf_mod_manager.package import create_package
-
+def test_prepare_packages_writes_one_iso(tmp_path: Path):
     iso = tmp_path / "disc.iso"
     make_system_iso(iso)
     cfg = BuildConfig(iso=iso, decomp=_decomp(tmp_path / "decomp"), workdir=tmp_path / "build",
@@ -267,11 +266,11 @@ def test_chain_packages_applies_in_order(tmp_path: Path):
         version="1.0.0",
         readme="Patch the boot file.",
     )
-    out_dir = tmp_path / "out"
-    result = chain_packages(cfg.iso, [package], out_dir)
-    assert result.applied == (out_dir / "00-mod.iso",)
-    identity = buildmod.inspect_iso(result.iso)
-    assert identity.find("SCUS_974.01") is not None
+    for _ in range(2):  # a second build replaces the ISO of the first
+        result = prepare_packages(cfg.iso, [package], cfg.workdir, cfg.recomp_dir)
+        assert [result] == list((cfg.workdir / "patched").iterdir())
+        entry = buildmod.inspect_iso(result).find("SCUS_974.01")
+        assert buildmod.read_iso_file(result, entry) == b"BOAT"
 
 
 def test_cli_build_list(tmp_path: Path):
@@ -387,9 +386,90 @@ def test_cli_build_reports_errors(tmp_path: Path, monkeypatch):
     assert "Error" in result.output
 
 
-def test_chain_packages_records_applied(tmp_path: Path):
+def test_prepare_packages_without_packages_keeps_the_iso(tmp_path: Path):
     cfg = _config(tmp_path)
-    out_dir = tmp_path / "out"
-    result = chain_packages(cfg.iso, [], out_dir)
-    assert result.applied == ()
-    assert result.iso == cfg.iso
+    assert prepare_packages(cfg.iso, [], cfg.workdir, cfg.recomp_dir) == cfg.iso
+    assert not cfg.files.exists()
+
+
+def _recomp_package(tmp_path: Path, iso: Path) -> Path:
+    base, modified, extra = (tmp_path / name for name in ("base", "modified", "extra"))
+    for folder in (base, modified):
+        buildmod.extract_iso(iso, folder)
+    (modified / "SCUS_974.01").write_bytes(b"BOAT")
+    (extra / "PAGE3/21/ZZBIN").mkdir(parents=True)
+    (extra / "PAGE3/21/name.txt").write_bytes(b"Test")
+    (extra / "PAGE3/21/ZZBIN/SYSTEM.BIN").write_bytes(b"made from a disc file")
+    return create_package(
+        base_tree=base, modified_tree=modified, selected_paths=["SCUS_974.01"],
+        operation_types={"SCUS_974.01": "patch_file"}, recomp_tree=extra,
+        output=tmp_path / "golfer.hsgf", package_id="org.test.golfer", name="Golfer", version="1.0.0",
+    )
+
+
+@pytest.mark.parametrize("windows, line", [
+    (False, 'export HSGF_FILES="{}"\n'), (True, 'set "HSGF_FILES={}"\n'),
+])
+def test_recomp_files_reach_the_build(tmp_path: Path, windows: bool, line: str):
+    iso = tmp_path / "disc.iso"
+    make_system_iso(iso)
+    cfg = _config(tmp_path / "work", iso=iso, windows=windows)
+    package = _recomp_package(tmp_path, iso)
+    info = validate_package(package)
+    assert info.manifest["recomp"]["requires"] == ["golfer-page"]
+    assert [file.get("source") for file in info.recomp_files] == ["ZZBIN/SYSTEM.BIN", None]
+
+    with pytest.raises(BuildError, match='"Golfer".*golfer-page.*golfer_page.h'):
+        prepare_packages(iso, [package], cfg.workdir, cfg.recomp_dir)
+    (cfg.recomp_dir / "golfer_page.h").write_text("")
+    patched = prepare_packages(iso, [package], cfg.workdir, cfg.recomp_dir)
+
+    found = {path.relative_to(cfg.files).as_posix(): path.read_bytes()
+             for path in cfg.files.rglob("*") if path.is_file()}
+    assert found == {
+        "PAGE3/21/name.txt": b"Test",
+        "PAGE3/21/ZZBIN/SYSTEM.BIN": b"made from a disc file",
+        "SCUS_974.01": b"BOAT",  # changed disc files come along
+    }
+    cfg = BuildConfig(**{**cfg.__dict__, "iso": patched})
+    finalize = plan(cfg)[-1]
+    buildmod.run_finalize(cfg, buildmod._Context(log=lambda text: None))
+    buildmod._write_marker(cfg, finalize)
+    assert line.format(cfg.files) in cfg.launcher.read_text(encoding="utf-8")
+
+    # The next build without the package drops the files and rewrites the launch file.
+    prepare_packages(iso, [], cfg.workdir, cfg.recomp_dir)
+    assert not cfg.files.exists()
+    assert step_status(cfg, plan(cfg)[-1]) == "stale"
+    assert "HSGF_FILES" not in (buildmod._play_bat if windows else buildmod._run_env)(cfg)
+
+
+def test_recomp_tree_rules(tmp_path: Path):
+    iso = tmp_path / "disc.iso"
+    make_system_iso(iso)
+    base, extra = tmp_path / "base", tmp_path / "extra"
+    buildmod.extract_iso(iso, base)
+
+    def create(path: str, data: bytes):
+        buildmod._reset(extra)
+        (extra / path).parent.mkdir(parents=True)
+        (extra / path).write_bytes(data)
+        return create_package(base_tree=base, modified_tree=base, recomp_tree=extra, output=tmp_path / "x.hsgf",
+                              package_id="org.test.x", name="X", version="1")
+
+    with pytest.raises(PackageError, match="reads no extra file"):
+        create("OTHER/file.bin", b"x")
+    with pytest.raises(PackageError, match="unmodified file of the disc"):
+        create("PAGE3/12/copy.bin", b"BOOT")
+
+    # Recompiled-game files alone need no patched ISO.
+    package = create("OUTFIT/23.png", b"picture")
+    recomp = _decomp(tmp_path / "decomp") / "tools" / "recomp"
+    (recomp / "jak_outfit.h").write_text("")
+    assert prepare_packages(iso, [package], tmp_path / "build", recomp) == iso
+    assert (tmp_path / "build/files/OUTFIT/23.png").read_bytes() == b"picture"
+
+    other = package.rename(tmp_path / "other.hsgf")
+    package = create("OUTFIT/23.png", b"another")
+    with pytest.raises(PackageError, match="Conflict: .*OUTFIT/23.png"):
+        prepare_packages(iso, [other, package], tmp_path / "build", recomp)

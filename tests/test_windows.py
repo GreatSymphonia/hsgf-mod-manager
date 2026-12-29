@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import make_test_iso
+from conftest import create_v1_package, make_test_iso
 
 from hsgf_mod_manager import build as buildmod
 from hsgf_mod_manager.build import BuildConfig, BuildError, cmake_args, run_build
@@ -123,7 +123,8 @@ def test_reset_unlinks_a_link_and_keeps_its_target(tmp_path: Path):
     assert (target / "keep").exists()
 
 
-def test_text_patch_ignores_the_users_line_ending_setting(tmp_path: Path, monkeypatch):
+@pytest.mark.parametrize("create, kind", [(create_v1_package, "patch_file"), (create_package, "replace_file")])
+def test_text_patch_ignores_the_users_line_ending_setting(tmp_path: Path, monkeypatch, create, kind):
     base, modified, applied = (tmp_path / name for name in ("base", "modified", "applied"))
     for folder, text in ((base, b"one\ntwo\n"), (modified, b"one\n2\n"), (applied, b"one\ntwo\n")):
         folder.mkdir()
@@ -132,9 +133,9 @@ def test_text_patch_ignores_the_users_line_ending_setting(tmp_path: Path, monkey
     settings.write_text("[core]\n\tautocrlf = true\n")  # Git for Windows' default
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(settings))
     package = tmp_path / "text.hsgf"
-    create_package(
+    create(
         base_tree=base, modified_tree=modified, selected_paths=["LABEL.TXT"],
-        operation_types={"LABEL.TXT": "patch_file"}, output=package,
+        operation_types={"LABEL.TXT": kind}, output=package,
         package_id="org.test.text", name="Text", version="1.0.0",
     )
     apply_package_to_tree(package, applied)

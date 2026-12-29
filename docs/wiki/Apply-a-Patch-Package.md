@@ -1,6 +1,6 @@
 # Apply a Patch Package
 
-A `.hsgf` package is a ZIP with a manifest, README, and Git binary/text patch data. Every base and result file is guarded by SHA-256 and size.
+A `.hsgf` package is a ZIP with a manifest, a README, and the changes. It checks the original data before it changes anything. See the [format](Package-Format-v2.md).
 
 ## Validate first
 
@@ -12,12 +12,17 @@ hsgf package validate /path/to/example.hsgf
 
 ```bash
 hsgf patch apply-iso \
-  --package /path/to/example.hsgf \
+  --package /path/to/first.hsgf \
+  --package /path/to/second.hsgf \
   --base-iso "/path/to/Hot Shots Golf Fore! (USA).iso" \
   --output-iso /path/to/work/patched.iso
 ```
 
-This applies the Git patch to a disposable extraction, checks each before/after hash, writes a **new ISO**, updates the affected ISO9660 records and, where necessary, the game's file table in `SYSTEM.BIN`, and re-reads the output to verify every patched file. The original ISO is only read.
+This identifies the disc by its boot file, checks all packages against the original files, applies them together, and writes one **new ISO**. It updates the ISO9660 records and the game's file table in `SYSTEM.BIN` for resized files, then reads every changed file back. The original ISO is only read. You need free space for one more ISO.
+
+## Conflicts
+
+Packages combine when they change different bytes. If two packages want the same place, or one replaces a file the other changes, nothing is written and the error names both packages, the file and the place. Leave one of them out.
 
 ## Apply to a staging tree
 
@@ -30,6 +35,8 @@ hsgf patch apply-tree \
 
 `apply-tree` is useful for inspecting the resulting file tree. `apply-iso` is the entry point for generating a patched disc for the build.
 
+Files for the recompiled game are left out here; only `hsgf build` uses them.
+
 ## Profiles (planned)
 
-Application order is specified by a TOML profile. The profile is separate from the package so each user can maintain a private load order. Conflict and dependency resolution are planned; v1 rejects overlapping targets on the same path unless the profile explicitly resolves them.
+A TOML profile will name the packages of a mod set, so each user can keep a private one.

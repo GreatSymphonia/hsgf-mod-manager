@@ -6,10 +6,11 @@ import math
 import shutil
 import struct
 import tempfile
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
+from .discs import SYSTEM_PATH, TABLE_ROW_SIZE, Disc, DiscError, identify_iso
 from .iso9660 import (
     SECTOR_SIZE,
     IsoEntry,
@@ -18,11 +19,7 @@ from .iso9660 import (
     normalize_disc_path,
     read_iso_file,
 )
-from .package import PackageError, apply_package_to_tree, sha256_bytes, validate_package
-
-SYSTEM_BASE = 0x22CC80
-SYSTEM_TABLE_VA = 0x2F9900
-SYSTEM_TABLE_COUNT = 6174
+from .package import PackageError, apply_to_tree, changed_targets, validate_package
 
 
 @dataclass(frozen=True)
@@ -45,24 +42,31 @@ def apply_package_to_iso(
     base_iso: str | Path,
     output_iso: str | Path,
 ) -> Path:
-    """Apply a package to a disposable extraction and emit a separate ISO copy."""
-    package = validate_package(package_path)
-    identity = inspect_iso(base_iso)
-    serial = package.manifest["game"]["serial"].upper()
-    if identity.find(serial) is None:
-        raise IsoPatchError(f"Source image does not contain the required boot file {serial}")
+    return apply_packages_to_iso([package_path], base_iso, output_iso)
+
+
+def apply_packages_to_iso(
+    package_paths: Iterable[str | Path],
+    base_iso: str | Path,
+    output_iso: str | Path,
+    *,
+    overwrite: bool = False,
+) -> Path:
+    """Apply packages to a disposable copy of the files they change and write one new ISO."""
     try:
+        infos = [validate_package(path) for path in package_paths]
+        disc = identify_iso(base_iso)
+        targets = changed_targets(infos)
+        if not targets:
+            raise IsoPatchError("The packages change nothing on the disc")
         with tempfile.TemporaryDirectory(prefix="hsgf-iso-apply-") as temp:
             tree = Path(temp) / "disc"
-            extract_iso(base_iso, tree)
-            apply_package_to_tree(package_path, tree)
+            extract_iso(base_iso, tree, {*targets, SYSTEM_PATH})
+            apply_to_tree(infos, tree, disc)
             return patch_iso_from_tree(
-                base_iso,
-                output_iso,
-                tree,
-                package.manifest["operations"],
+                base_iso, output_iso, tree, targets, disc, overwrite=overwrite
             )
-    except (OSError, PackageError) as exc:
+    except (OSError, DiscError, PackageError) as exc:
         raise IsoPatchError(str(exc)) from exc
 
 
@@ -80,21 +84,22 @@ def _write_both_u16(data: bytearray, offset: int, value: int) -> None:
     struct.pack_into(">H", data, offset + 2, value)
 
 
-def _table_rows(system: bytes | bytearray) -> tuple[dict[str, TableRow], list[int], int]:
-    start = SYSTEM_TABLE_VA - SYSTEM_BASE
-    end = start + SYSTEM_TABLE_COUNT * 32
-    if start < 0 or end > len(system):
+def _table_rows(
+    system: bytes | bytearray, disc: Disc
+) -> tuple[dict[str, TableRow], list[int], int]:
+    start = disc.table_start
+    if disc.table_end > len(system):
         raise IsoPatchError("SYSTEM.BIN file table is outside the file")
     rows: dict[str, TableRow] = {}
     free: list[int] = []
     max_name_end = 0
-    for index in range(SYSTEM_TABLE_COUNT):
-        row_offset = start + index * 32
+    for index in range(disc.table_rows):
+        row_offset = start + index * TABLE_ROW_SIZE
         pointer = _read_u32(system, row_offset)
         if pointer in (0, 0xFFFFFFFF):
             free.append(index)
             continue
-        name_offset = pointer - SYSTEM_BASE
+        name_offset = pointer - disc.system_base
         if name_offset < 0 or name_offset >= len(system):
             raise IsoPatchError(f"Invalid SYSTEM.BIN name pointer in table row {index}")
         terminator = system.find(b"\x00", name_offset, min(len(system), name_offset + 512))
@@ -178,19 +183,23 @@ def patch_iso_from_tree(
     base_iso: str | Path,
     output_iso: str | Path,
     patched_tree: str | Path,
-    operations: list[dict[str, Any]],
+    targets: Iterable[str],
+    disc: Disc,
+    *,
+    overwrite: bool = False,
 ) -> Path:
-    """Write selected, already-validated tree changes into a new ISO copy.
+    """Write the changed files of an already-checked tree into a new ISO copy.
 
     Existing same-size files are updated in place. Resized existing files are
     appended and both the game file table and ISO directory record are updated.
-    New files are accepted only when free table/name/directory space is proven.
+    New files (version 1 packages only) are accepted only when free
+    table/name/directory space is proven.
     """
     base_path = Path(base_iso).resolve()
     output_path = Path(output_iso).resolve()
     if base_path == output_path:
         raise IsoPatchError("Output ISO must not be the source ISO")
-    if output_path.exists():
+    if output_path.exists() and not overwrite:
         raise IsoPatchError(f"Output already exists: {output_path}")
     identity = inspect_iso(base_path)
     source_files = {entry.path: entry for entry in identity.files}
@@ -199,49 +208,38 @@ def patch_iso_from_tree(
     if not tree.is_dir():
         raise IsoPatchError(f"Patched tree is missing: {tree}")
 
-    system_entry = identity.find("ZZBIN/SYSTEM.BIN")
+    system_entry = identity.find(SYSTEM_PATH)
     if system_entry is None:
-        raise IsoPatchError("ISO is missing ZZBIN/SYSTEM.BIN")
+        raise IsoPatchError(f"ISO is missing {SYSTEM_PATH}")
     system_source = read_iso_file(base_path, system_entry)
-    system = bytearray((tree / "ZZBIN" / "SYSTEM.BIN").read_bytes())
+    system = bytearray((tree / SYSTEM_PATH).read_bytes())
     if len(system) != system_entry.size:
         raise IsoPatchError("SYSTEM.BIN must remain the same size")
-    base_rows, free_rows, max_name_end = _table_rows(system_source)
-    current_rows, _, _ = _table_rows(system)
-    table_start = SYSTEM_TABLE_VA - SYSTEM_BASE
+    table_start, table_end = disc.table_start, disc.table_end
+    if system[table_start:table_end] != system_source[table_start:table_end]:
+        raise IsoPatchError("The file table in SYSTEM.BIN was changed; only the ISO builder writes it")
+    base_rows, free_rows, max_name_end = _table_rows(system_source, disc)
 
-    changed: list[tuple[dict[str, Any], str, bytes, IsoEntry | None]] = []
-    for operation in operations:
-        target = normalize_disc_path(operation["target"])
+    changed: dict[str, bytes] = {}
+    for target in sorted(normalize_disc_path(target) for target in targets):
         result_path = tree.joinpath(*target.split("/"))
         if not result_path.is_file():
             raise IsoPatchError(f"Patched file is missing: {target}")
-        data = result_path.read_bytes()
-        entry = source_files.get(target)
-        if operation["type"] == "add_file" and entry is not None:
-            raise IsoPatchError(f"Cannot add a file that already exists: {target}")
-        if operation["type"] != "add_file" and entry is None:
-            raise IsoPatchError(f"Existing ISO file not found: {target}")
-        if target == "ZZBIN/SYSTEM.BIN" and len(data) != system_entry.size:
-            raise IsoPatchError("SYSTEM.BIN replacements must preserve size")
-        changed.append((operation, target, data, entry))
+        changed[target] = result_path.read_bytes()
 
     try:
+        output_path.unlink(missing_ok=True)
         shutil.copyfile(base_path, output_path)
         with output_path.open("r+b") as output:
             original_size = base_path.stat().st_size
             next_sector = original_size // SECTOR_SIZE
             directory_sectors: dict[int, bytearray] = {}
-            needs_system_write = False
+            needs_system_write = SYSTEM_PATH in changed
 
-            for operation, target, data, entry in changed:
-                is_system = target == "ZZBIN/SYSTEM.BIN"
-                if is_system:
-                    output.seek(system_entry.extent * SECTOR_SIZE)
-                    output.write(data)
-                    system[:] = data
-                    needs_system_write = True
-                    continue
+            for target, data in changed.items():
+                if target == SYSTEM_PATH:
+                    continue  # written last, with the updated table
+                entry = source_files.get(target)
 
                 if entry is None:
                     parent_name, separator, basename = target.rpartition("/")
@@ -263,8 +261,8 @@ def patch_iso_from_tree(
                     name_offset = _name_storage(system, max_name_end, table_start, target)
                     name_bytes = ("\\" + target.replace("/", "\\")).encode("ascii") + b"\x00"
                     system[name_offset : name_offset + len(name_bytes)] = name_bytes
-                    row_offset = table_start + row_index * 32
-                    struct.pack_into("<I", system, row_offset, SYSTEM_BASE + name_offset)
+                    row_offset = table_start + row_index * TABLE_ROW_SIZE
+                    struct.pack_into("<I", system, row_offset, disc.system_base + name_offset)
                     file_start = next_sector
                     next_sector = _append_data(output, next_sector, data)
                     _write_table_extent(system, row_offset, file_start, next_sector - file_start)
@@ -291,23 +289,19 @@ def patch_iso_from_tree(
                     continue
 
                 table_row = base_rows.get(target)
-                current_row = current_rows.get(target)
-                if table_row is None or current_row is None:
+                if table_row is None:
                     raise IsoPatchError(f"No matching game file-table entry for resized file: {target}")
-                if current_row.start_sector != table_row.start_sector or current_row.sector_count != table_row.sector_count:
-                    raise IsoPatchError(f"Patch conflicts with automatic file-table update for {target}")
                 file_start = next_sector
                 next_sector = _append_data(output, next_sector, data)
                 _write_table_extent(system, table_row.offset, file_start, next_sector - file_start)
-                directory_record = bytearray(_read_sector(base_path, entry.record_sector))
-                record_length = directory_record[entry.record_offset]
-                if record_length < 34:
+                # Files of one directory share sectors: keep the changes made so far.
+                directory_sector = directory_sectors.setdefault(
+                    entry.record_sector, bytearray(_read_sector(base_path, entry.record_sector))
+                )
+                if directory_sector[entry.record_offset] < 34:
                     raise IsoPatchError(f"Invalid directory record for {target}")
-                record = bytearray(directory_record[entry.record_offset : entry.record_offset + record_length])
-                _write_both_u32(record, 2, file_start)
-                _write_both_u32(record, 10, len(data))
-                directory_record[entry.record_offset : entry.record_offset + record_length] = record
-                directory_sectors[entry.record_sector] = directory_record
+                _write_both_u32(directory_sector, entry.record_offset + 2, file_start)
+                _write_both_u32(directory_sector, entry.record_offset + 10, len(data))
                 needs_system_write = True
 
             for sector, contents in directory_sectors.items():
@@ -328,20 +322,17 @@ def patch_iso_from_tree(
             output.seek(16 * SECTOR_SIZE)
             output.write(pvd)
             output.truncate(final_sector_count * SECTOR_SIZE)
+
+        if needs_system_write:
+            changed[SYSTEM_PATH] = bytes(system)
+        verified = inspect_iso(output_path)
+        for target, data in changed.items():
+            entry = verified.find(target)
+            if entry is None or read_iso_file(output_path, entry) != data:
+                raise IsoPatchError(f"Output ISO does not hold the expected data for {target}")
     except Exception:
         output_path.unlink(missing_ok=True)
         raise
-
-    verified = inspect_iso(output_path)
-    for operation in operations:
-        target = normalize_disc_path(operation["target"])
-        entry = verified.find(target)
-        if entry is None:
-            raise IsoPatchError(f"Output ISO is missing {target}")
-        if entry.size != operation["after_size"]:
-            raise IsoPatchError(f"Output ISO has unexpected size for {target}")
-        if sha256_bytes(read_iso_file(output_path, entry)) != operation["after_sha256"]:
-            raise IsoPatchError(f"Output ISO checksum mismatch for {target}")
     return output_path
 
 
