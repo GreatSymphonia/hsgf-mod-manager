@@ -1,0 +1,20 @@
+[
+  {
+    "id": "hsgf-usa",
+    "name": "Hot Shots Golf Fore! (USA)",
+    "serial": "SCUS_974.01",
+    "boot_sha256": "f6b95050d44626a5a2bbe1fb67f84201ed4304802abb150769b6974b332b66b9",
+    "system_base": "0x22CC80",
+    "table_address": "0x2F9900",
+    "table_rows": 6174
+  },
+  {
+    "id": "mng4-v200",
+    "name": "Minna no Golf 4 (Japan) (v2.00)",
+    "serial": "SCPS_150.59",
+    "boot_sha256": "ac9881d91d9343096dfab6676b46e8967bfadc81b021a844e444258d1ef4e8fb",
+    "system_base": "0x18B500",
+    "table_address": "0x242EF0",
+    "table_rows": 6344
+  }
+]

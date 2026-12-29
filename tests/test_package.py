@@ -5,6 +5,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from conftest import create_v1_package
 
 from hsgf_mod_manager.package import (
     PackageError,
@@ -24,10 +25,10 @@ def _trees(tmp_path: Path, old: bytes, new: bytes, target: str = "ZZBIN/SYSTEM.B
     return base, modified
 
 
-def test_create_validate_and_apply_fixed_size_binary_patch(tmp_path: Path):
+def test_v1_validate_and_apply_fixed_size_binary_patch(tmp_path: Path):
     base, modified = _trees(tmp_path, b"prefix\x00\xaeG\x81?suffix", b"prefix\x00\xcd\xcc\x8c?suffix")
     output = tmp_path / "stat-test.hsgf"
-    create_package(
+    create_v1_package(
         base_tree=base,
         modified_tree=modified,
         selected_paths=["ZZBIN/SYSTEM.BIN"],
@@ -53,10 +54,10 @@ def test_create_validate_and_apply_fixed_size_binary_patch(tmp_path: Path):
     assert (base / "ZZBIN/SYSTEM.BIN").read_bytes() != (destination / "ZZBIN/SYSTEM.BIN").read_bytes()
 
 
-def test_text_hunks_may_change_file_size(tmp_path: Path):
+def test_v1_text_hunks_may_change_file_size(tmp_path: Path):
     base, modified = _trees(tmp_path, b"old label\n", b"a longer replacement label\n", "MENU/LABEL.TXT")
     output = tmp_path / "text-test.hsgf"
-    create_package(
+    create_v1_package(
         base_tree=base,
         modified_tree=modified,
         selected_paths=["MENU/LABEL.TXT"],
@@ -77,14 +78,14 @@ def test_text_hunks_may_change_file_size(tmp_path: Path):
     assert (destination / "MENU/LABEL.TXT").read_bytes() == b"a longer replacement label\n"
 
 
-def test_add_file_is_encoded_as_a_git_new_file(tmp_path: Path):
+def test_v1_add_file_is_encoded_as_a_git_new_file(tmp_path: Path):
     base = tmp_path / "base-add"
     modified = tmp_path / "modified-add"
     base.mkdir()
     (modified / "EXTRA").mkdir(parents=True)
     (modified / "EXTRA/NEW.DAT").write_bytes(b"new file data\x00")
     output = tmp_path / "add-test.hsgf"
-    create_package(
+    create_v1_package(
         base_tree=base,
         modified_tree=modified,
         selected_paths=["EXTRA/NEW.DAT"],
@@ -121,14 +122,15 @@ def test_reject_case_colliding_zip_paths(tmp_path: Path):
         validate_package(archive_path)
 
 
-def test_reject_stale_base_before_applying(tmp_path: Path):
-    base, modified = _trees(tmp_path, b"before", b"after!")
+@pytest.mark.parametrize("create", [create_v1_package, create_package])
+def test_reject_stale_base_before_applying(tmp_path: Path, create):
+    base, modified = _trees(tmp_path, b"before", b"after!", "ZZBIN/GAME.BIN")
     package = tmp_path / "stale.hsgf"
-    create_package(
+    create(
         base_tree=base,
         modified_tree=modified,
-        selected_paths=["ZZBIN/SYSTEM.BIN"],
-        operation_types={"ZZBIN/SYSTEM.BIN": "replace_file"},
+        selected_paths=["ZZBIN/GAME.BIN"],
+        operation_types={"ZZBIN/GAME.BIN": "replace_file"},
         output=package,
         package_id="org.example.stale",
         name="Stale guard",
@@ -137,6 +139,6 @@ def test_reject_stale_base_before_applying(tmp_path: Path):
     destination = tmp_path / "stale-tree"
     destination.mkdir()
     (destination / "ZZBIN").mkdir()
-    (destination / "ZZBIN/SYSTEM.BIN").write_bytes(b"not the expected base")
+    (destination / "ZZBIN/GAME.BIN").write_bytes(b"not the expected base")
     with pytest.raises(PackageError, match="Base size mismatch|Base SHA-256 mismatch"):
         apply_package_to_tree(package, destination)

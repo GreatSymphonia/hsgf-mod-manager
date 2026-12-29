@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import struct
+import tempfile
 from pathlib import Path
 
-from hsgf_mod_manager.iso9660 import SECTOR_SIZE, inspect_iso, read_iso_file
+import pytest
+from conftest import make_system_iso
+
+from hsgf_mod_manager.iso9660 import SECTOR_SIZE, extract_iso, inspect_iso, read_iso_file
 from hsgf_mod_manager.iso_writer import apply_package_to_iso
 from hsgf_mod_manager.package import create_package
 
@@ -96,3 +101,22 @@ def test_same_size_system_patch_creates_verified_iso_copy(tmp_path: Path):
     system_entry = inspect_iso(output).find("ZZBIN/SYSTEM.BIN")
     assert system_entry is not None
     assert read_iso_file(output, system_entry) == bytes(patched)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links need extra rights on Windows")
+def test_the_temporary_folder_may_be_a_link(tmp_path: Path, monkeypatch):
+    iso = tmp_path / "disc.iso"
+    make_system_iso(iso)
+    for folder in ("base", "modified"):
+        extract_iso(iso, tmp_path / folder)
+    (tmp_path / "modified/SCUS_974.01").write_bytes(b"BOAT")
+    package = create_package(
+        base_tree=tmp_path / "base", modified_tree=tmp_path / "modified", selected_paths=["SCUS_974.01"],
+        operation_types={"SCUS_974.01": "patch_file"}, output=tmp_path / "a.hsgf",
+        package_id="org.test.a", name="a", version="1",
+    )
+    (tmp_path / "real").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "real")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "link"))
+    apply_package_to_iso(package, iso, tmp_path / "out.iso")
+    assert (tmp_path / "out.iso").is_file()

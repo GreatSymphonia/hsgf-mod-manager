@@ -2,8 +2,76 @@
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
+import json
 import struct
+import subprocess
+import zipfile
 from pathlib import Path
+
+import pytest
+
+from hsgf_mod_manager import discs
+
+
+@pytest.fixture(autouse=True)
+def synthetic_disc(monkeypatch):
+    """The made-up discs have b"BOOT" as boot file; let that stand for the USA disc."""
+    usa, *others = discs.DISCS
+    boot = hashlib.sha256(b"BOOT").hexdigest()
+    monkeypatch.setattr(discs, "DISCS", (dataclasses.replace(usa, boot_sha256=boot), *others))
+
+
+def create_v1_package(
+    *, base_tree: Path, modified_tree: Path, selected_paths: list[str],
+    operation_types: dict[str, str], output: Path, package_id: str, name: str, version: str,
+) -> Path:
+    """Make a package as the version 1 tool did; the current tool only reads them."""
+    repo = output.parent / (output.name + "-repo")
+    repo.mkdir()
+
+    def git(*args: str) -> bytes:
+        settings = ["-c", "core.autocrlf=false", "-c", "core.safecrlf=false"]
+        return subprocess.run(["git", *settings, *args], cwd=repo, check=True, capture_output=True).stdout
+
+    git("init", "-q")
+    operations = []
+    for path in selected_paths:
+        kind, staged = operation_types[path], repo / path
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        before = None if kind == "add_file" else (base_tree / path).read_bytes()
+        after = (modified_tree / path).read_bytes()
+        if before is not None:
+            staged.write_bytes(before)
+            git("add", "--", path)
+        else:
+            staged.write_bytes(b"")
+            git("add", "-N", "--", path)
+        staged.write_bytes(after)
+        operation = {
+            "type": kind, "target": path.upper(), "patch": "patches/0001-selected-files.patch",
+            "before_sha256": None if before is None else hashlib.sha256(before).hexdigest(),
+            "before_size": None if before is None else len(before),
+            "after_sha256": hashlib.sha256(after).hexdigest(), "after_size": len(after),
+        }
+        if kind == "patch_file":
+            operation["diff_kind"] = "binary" if b"\x00" in before + after else "text"
+            operation["same_size"] = len(before) == len(after)
+        operations.append(operation)
+    patch = git("diff", "--binary", "--full-index", "--no-ext-diff", "--", *selected_paths)
+    manifest = {
+        "format": "hsgf-patch-package", "format_version": 1,
+        "id": package_id, "name": name, "version": version, "authors": [],
+        "game": {"id": "hot-shots-golf-fore", "serial": "SCUS_974.01", "region": "USA"},
+        "patches": [{"path": "patches/0001-selected-files.patch", "sha256": hashlib.sha256(patch).hexdigest()}],
+        "operations": operations,
+    }
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("manifest.json", json.dumps(manifest))
+        archive.writestr("README.md", "Version 1 package.\n")
+        archive.writestr("patches/0001-selected-files.patch", patch, zipfile.ZIP_STORED)
+    return output
 
 
 def both_u32(value: int) -> bytes:

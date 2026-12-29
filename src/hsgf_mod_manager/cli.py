@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import shutil
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -15,14 +16,17 @@ from .build import (
     BuildConfig,
     BuildError,
     build_list,
-    chain_packages,
     find_decomp,
     plan,
+    prepare_packages,
     run_build,
 )
+from .discs import SYSTEM_PATH, DiscError, identify_iso
 from .iso9660 import IsoError, extract_iso, inspect_iso
-from .iso_writer import IsoPatchError, apply_package_to_iso
-from .package import PackageError, apply_package_to_tree, create_package, validate_package
+from .iso_writer import IsoPatchError, apply_packages_to_iso
+from .package import PackageError, apply_packages_to_tree, create_package, validate_package
+
+ERRORS = (OSError, BuildError, DiscError, IsoError, IsoPatchError, PackageError)
 
 app = typer.Typer(
     name="hsgf",
@@ -45,6 +49,11 @@ def _fail(message: str) -> None:
 @app.callback()
 def main() -> None:
     """HSGF Mod Manager."""
+    if sys.platform == "win32":
+        # Piped output uses the ANSI code page by default; the desktop UI reads UTF-8.
+        for stream in (sys.stdout, sys.stderr):
+            if not stream.isatty() and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8")
 
 
 @app.command()
@@ -58,17 +67,20 @@ def iso_inspect(image: Annotated[Path, typer.Argument(exists=True, dir_okay=Fals
     """Read-only validation and inventory summary for an ISO."""
     try:
         identity = inspect_iso(image)
-    except (OSError, IsoError) as exc:
+    except ERRORS as exc:
         _fail(str(exc))
     paths = {entry.path for entry in identity.files}
-    boot = "SCUS_974.01" in paths
-    system = "ZZBIN/SYSTEM.BIN" in paths
+    try:
+        disc, problem = identify_iso(image, identity), ""
+    except (OSError, DiscError) as exc:
+        disc, problem = None, str(exc)
+    system = SYSTEM_PATH in paths
     typer.echo(f"Volume: {identity.volume_id}")
     typer.echo(f"Sectors: {identity.sector_count}")
     typer.echo(f"Files: {len(identity.files)}")
-    typer.echo(f"Hot Shots Golf Fore! USA boot file: {'yes' if boot else 'no'}")
+    typer.echo(f"Disc: {disc.name} [{disc.id}]" if disc else problem)
     typer.echo(f"ZZBIN/SYSTEM.BIN: {'yes' if system else 'no'}")
-    if not boot or not system:
+    if disc is None or not system:
         raise typer.Exit(1)
 
 
@@ -82,7 +94,7 @@ def iso_extract(
         _fail(f"Output already exists: {output}")
     try:
         identity = extract_iso(image, output)
-    except (OSError, IsoError) as exc:
+    except ERRORS as exc:
         if output.exists():
             shutil.rmtree(output, ignore_errors=True)
         _fail(str(exc))
@@ -94,12 +106,16 @@ def package_validate(package: Annotated[Path, typer.Argument(exists=True, dir_ok
     """Validate ZIP safety, manifest, payload checksums, and operation declarations."""
     try:
         info = validate_package(package)
-    except (OSError, PackageError) as exc:
+    except ERRORS as exc:
         _fail(str(exc))
     typer.echo(f"Valid .hsgf package: {info.manifest['name']} {info.manifest['version']}")
     typer.echo(f"ID: {info.manifest['id']}")
-    typer.echo(f"Game serial: {info.manifest['game']['serial']}")
-    typer.echo(f"Operations: {len(info.manifest['operations'])}")
+    disc = info.manifest["disc" if info.version == 2 else "game"]
+    typer.echo(f"Format version: {info.version}")
+    typer.echo(f"Game serial: {disc['serial']}")
+    typer.echo(f"Operations: {len(info.operations)}")
+    if info.recomp_files:
+        typer.echo(f"Files for the recompiled game: {len(info.recomp_files)}")
 
 
 @package_app.command("create")
@@ -110,11 +126,11 @@ def package_create(
     package_id: Annotated[str, typer.Option("--id", help="Stable package identifier")],
     name: Annotated[str, typer.Option("--name")],
     version: Annotated[str, typer.Option("--version", help="Package version, e.g. 1.0.0")],
-    patch_files: Annotated[list[str] | None, typer.Option("--file", help="Changed file using a Git text/binary patch")]=None,
-    replace_files: Annotated[list[str] | None, typer.Option("--replace", help="Whole-file replacement")]=None,
-    add_files: Annotated[list[str] | None, typer.Option("--add", help="New file to append to the ISO")]=None,
-    serial: Annotated[str, typer.Option("--serial")]= "SCUS_974.01",
-    region: Annotated[str, typer.Option("--region")]= "USA",
+    patch_files: Annotated[list[str] | None, typer.Option("--file", help="Changed file of the same size, stored as byte ranges")]=None,
+    replace_files: Annotated[list[str] | None, typer.Option("--replace", help="Whole-file replacement, any size")]=None,
+    add_files: Annotated[list[str] | None, typer.Option("--add", help="Refused: new disc files are not supported")]=None,
+    recomp_tree: Annotated[Path | None, typer.Option("--recomp-tree", exists=True, file_okay=False, help="Folder of extra files for the recompiled game (HSGF_FILES)")]=None,
+    disc: Annotated[str | None, typer.Option("--disc", help="hsgf-usa or mng4-v200; needed only if the base tree has no boot file")]=None,
     readme: Annotated[str, typer.Option("--readme", help="Short package documentation")]= "Patch package created with HSGF Mod Manager.",
 ) -> None:
     """Create a package from selected files in two extracted disc trees."""
@@ -137,47 +153,54 @@ def package_create(
             package_id=package_id,
             name=name,
             version=version,
-            serial=serial,
-            region=region,
+            disc=disc,
+            recomp_tree=recomp_tree,
             readme=readme,
         )
-    except (OSError, PackageError, shutil.Error) as exc:
+    except ERRORS as exc:
         _fail(str(exc))
     typer.echo(f"Created {result}")
 
 
 @patch_app.command("apply-tree")
 def patch_apply_tree(
-    package: Annotated[Path, typer.Option("--package", exists=True, dir_okay=False)],
+    packages: Annotated[list[Path], typer.Option("--package", exists=True, dir_okay=False, help="Repeat for more packages")],
     base_tree: Annotated[Path, typer.Option("--base-tree", exists=True, file_okay=False)],
     output_tree: Annotated[Path, typer.Option("--output-tree")],
 ) -> None:
-    """Apply a package to a fresh extracted tree and verify all result hashes."""
+    """Apply packages in one pass to a copy of an extracted tree."""
     if output_tree.exists():
         _fail(f"Output tree already exists: {output_tree}")
     try:
         shutil.copytree(base_tree, output_tree)
-        changed = apply_package_to_tree(package, output_tree)
-    except (OSError, PackageError, shutil.Error) as exc:
+        changed = apply_packages_to_tree(packages, output_tree)
+    except ERRORS as exc:
         shutil.rmtree(output_tree, ignore_errors=True)
         _fail(str(exc))
-    typer.echo(f"Applied package to {output_tree}")
+    typer.echo(f"Applied {len(packages)} package(s) to {output_tree}")
     for path in changed:
         typer.echo(f"  updated {path}")
+    _note_recomp_files(packages)
 
 
 @patch_app.command("apply-iso")
 def patch_apply_iso(
-    package: Annotated[Path, typer.Option("--package", exists=True, dir_okay=False)],
+    packages: Annotated[list[Path], typer.Option("--package", exists=True, dir_okay=False, help="Repeat for more packages")],
     base_iso: Annotated[Path, typer.Option("--base-iso", exists=True, dir_okay=False)],
     output_iso: Annotated[Path, typer.Option("--output-iso")],
 ) -> None:
-    """Apply a package to a disposable extraction and emit a separate patched ISO."""
+    """Apply packages in one pass and write one separate patched ISO."""
     try:
-        result = apply_package_to_iso(package, base_iso, output_iso)
-    except (OSError, IsoError, IsoPatchError, PackageError) as exc:
+        result = apply_packages_to_iso(packages, base_iso, output_iso)
+    except ERRORS as exc:
         _fail(str(exc))
     typer.echo(f"Created patched ISO copy: {result}")
+    _note_recomp_files(packages)
+
+
+def _note_recomp_files(packages: list[Path]) -> None:
+    if any(validate_package(package).recomp_files for package in packages):
+        typer.echo("Files for the recompiled game were left out; only 'hsgf build' uses them")
 
 
 @app.command("build")
@@ -185,7 +208,7 @@ def build(
     iso: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Base ISO to build from")],
     packages: Annotated[
         list[Path] | None,
-        typer.Option("--package", exists=True, dir_okay=False, help=".hsgf package to apply in order before the build"),
+        typer.Option("--package", exists=True, dir_okay=False, help=".hsgf package to apply before the build; repeat for more"),
     ] = None,
     workdir: Annotated[Path, typer.Option("--workdir", help="Build workspace root (default work/build)")]= Path("work/build"),
     name: Annotated[str, typer.Option("--name", help="Build name; also the subdirectory")]= "hsgf",
@@ -229,13 +252,13 @@ def build(
         if list_only:
             typer.echo(build_list(config))
             return
-        chained = chain_packages(config.iso, packages, build_root / "patched") if packages else None
-        if chained is not None:
-            config = dataclasses.replace(config, iso=chained.iso, packages=tuple(packages))
-            human(f"Patched ISO ready: {chained.iso}")
+        patched = prepare_packages(config.iso, packages, build_root, config.recomp_dir)
+        if patched != config.iso:
+            config = dataclasses.replace(config, iso=patched)
+            human(f"Patched ISO ready: {patched}")
         if json_out:
             build_root.mkdir(parents=True, exist_ok=True)
-            child_log = config.log_path.open("a")
+            child_log = config.log_path.open("a", encoding="utf-8")
 
             def log(message: str) -> None:
                 child_log.write(message + "\n")
@@ -261,16 +284,17 @@ def build(
         finally:
             if child_log is not None:
                 child_log.close()
-    except (BuildError, IsoError, PackageError, OSError) as exc:
+    except ERRORS as exc:
         if json_out:
             typer.echo(json.dumps({"type": "build-error", "message": str(exc)}))
         _fail(str(exc))
     if json_out:
         typer.echo(json.dumps({"type": "build-done", "name": name, "game": str(config.game),
-                               "disc": str(config.disc), "recipe": str(config.workdir / "run.env")}))
+                               "disc": str(config.disc), "recipe": str(config.launcher)}))
     human("")
     human(f"Build finished: {config.game}")
-    human(f"Launch with: {config.workdir / 'run.env'} (source it or read the command)")
+    hint = "double-click it or run it" if config.windows else "source it or read the command"
+    human(f"Launch with: {config.launcher} ({hint})")
     human(f"Full log   : {config.log_path}")
 
 

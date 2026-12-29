@@ -10,7 +10,8 @@ hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" --name hsgf --jobs 4
 
 Requirements:
 
-- Start the Nix development shell (`nix develop`) so `git`, `cmake`, `ninja`, and the C++ toolchain are available.
+- Linux: start the Nix development shell (`nix develop`) so `git`, `cmake`, `ninja`, and the C++ toolchain are available.
+- Windows: run `. .\scripts\windows-env.ps1` first. See [Requirements and Setup](Requirements-and-Setup.md#windows).
 - The first run clones SDL, raylib, and paraLLEl-GS, so it needs network access.
 - A full build is long; expect it to take a while on the first run.
 
@@ -22,7 +23,7 @@ Requirements:
 4. Builds the runtime (`ps2_recomp`, `ps2_runtime`, and ImGui targets).
 5. Converts the disc code and VU programs to C++.
 6. Compiles the game ELF.
-7. Writes `run.env` (the launch recipe) and `build-info.json` (a machine-readable record).
+7. Writes `run.env`, or `play.bat` on Windows (the launch recipe) and `build-info.json` (a machine-readable record).
 
 Each step is idempotent: a marker records its inputs, and an unchanged step is skipped. Use `--force <step>` to redo a single step.
 
@@ -30,7 +31,7 @@ Each step is idempotent: a marker records its inputs, and an unchanged step is s
 
 ```text
 hsgf build ISO [OPTIONS]
-  --package <file>     .hsgf package to apply (in order) before building
+  --package <file>     .hsgf package to apply before building; repeat for more
   --name <name>        Build name; also the workdir subdirectory (default hsgf)
   --workdir <path>     Build workspace root (default work/build)
   --jobs, -j <n>       Parallel compile jobs (default 4)
@@ -49,11 +50,15 @@ hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" \
   --name hsgf
 ```
 
-Packages are applied in the order given, each to the previous result, producing a separate patched ISO that the build then uses. The original ISO is never modified.
+Repeat `--package` for more packages. They are checked and applied together, and the build uses one patched ISO, `patched/patched.iso` in the build folder. The original ISO is never modified.
+
+A package can also carry files for the recompiled game, such as extra golfers. They go to `files` in the build folder, and the launch file sets `HSGF_FILES` to it. The build stops if the recipe lacks a feature that a package needs.
 
 ## Launching the result
 
-Run the game from the extracted disc directory using the generated recipe:
+On Windows, double-click `work\build\hsgf\play.bat`. The game's output goes to `game.log` in the same folder.
+
+On Linux, run the game from the extracted disc directory using the generated recipe:
 
 ```bash
 source work/build/hsgf/run.env
