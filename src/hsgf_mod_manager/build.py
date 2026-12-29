@@ -393,6 +393,12 @@ def build_list(cfg: BuildConfig) -> str:
     lines = [
         f"Build: {cfg.name}",
         f"ISO    : {cfg.iso}",
+    ]
+    if cfg.packages:
+        lines.append(f"packages: {len(cfg.packages)} applied in order before the build")
+        for package in cfg.packages:
+            lines.append(f"          {package}")
+    lines += [
         f"decomp : {cfg.decomp}",
         f"workdir: {cfg.workdir}",
         "",

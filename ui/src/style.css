@@ -185,6 +185,69 @@ button.ghost {
   font-size: 0.85rem;
 }
 
+/* Packages */
+.pkgs {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+}
+
+.pkg {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 0.9rem;
+}
+
+.pkg:last-child {
+  border-bottom: none;
+}
+
+.pkg:hover {
+  background: var(--ghost-bg);
+}
+
+.pkg input[type="checkbox"] {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.pkg label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.pkg-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.pkg-actions .hint {
+  margin-left: auto;
+}
+
+.pkg-error {
+  margin: 0.5rem 0 0;
+  color: var(--err);
+  word-break: break-word;
+}
+
 /* Steps */
 .steps {
   list-style: none;

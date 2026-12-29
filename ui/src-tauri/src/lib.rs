@@ -62,11 +62,31 @@ async fn run_hsgf(args: Vec<String>, on_event: Channel<String>) -> Result<String
     }
 }
 
+#[tauri::command]
+fn list_packages(folder: String) -> Result<Vec<String>, String> {
+    let dir = std::path::Path::new(&folder);
+    if !dir.is_dir() {
+        return Err(format!("not a directory: {folder}"));
+    }
+    let entries = std::fs::read_dir(dir)
+        .map_err(|e| format!("cannot read {folder}: {e}"))?;
+    let mut packages = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("cannot read {folder}: {e}"))?;
+        let path = entry.path();
+        if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("hsgf")) {
+            packages.push(path.to_string_lossy().into_owned());
+        }
+    }
+    packages.sort();
+    Ok(packages)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![run_hsgf])
+        .invoke_handler(tauri::generate_handler![run_hsgf, list_packages])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -298,6 +298,38 @@ def test_cli_build_list(tmp_path: Path):
     assert "pending" in result.output
 
 
+def test_cli_build_list_shows_packages(tmp_path: Path):
+    from typer.testing import CliRunner
+
+    from hsgf_mod_manager.cli import app
+
+    iso = tmp_path / "disc.iso"
+    make_test_iso(iso)
+    decomp = tmp_path / "decomp"
+    (decomp / "tools" / "recomp").mkdir(parents=True)
+    first = tmp_path / "alpha.hsgf"
+    second = tmp_path / "beta.hsgf"
+    first.write_text("")
+    second.write_text("")
+    result = CliRunner().invoke(
+        app,
+        [
+            "build",
+            str(iso),
+            "--decomp", str(decomp),
+            "--workdir", str(tmp_path / "work"),
+            "--name", "t",
+            "--package", str(first),
+            "--package", str(second),
+            "--list",
+        ],
+    )
+    assert result.exit_code == 0
+    assert "2 applied in order before the build" in result.output
+    assert str(first) in result.output
+    assert str(second) in result.output
+
+
 def test_cli_build_json_emits_events(tmp_path: Path, monkeypatch):
     import json as jsonlib
 

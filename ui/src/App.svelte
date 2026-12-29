@@ -6,6 +6,10 @@
   let name = $state("hsgf");
   let jobs = $state(4);
   let workdir = $state("");
+  let pkgFolder = $state("");
+  let pkgFiles = $state([]);
+  let selected = $state(new Set());
+  let pkgError = $state(null);
   let busy = $state(false);
   let lines = $state([]);
   let steps = $state([]);
@@ -53,6 +57,7 @@
     lines = [];
     const args = ["build", iso, "--name", name, "--jobs", String(jobs), "--json"];
     if (workdir) args.push("--workdir", workdir);
+    args.push(...packageArgs());
     try {
       await invoke("run_hsgf", {
         args,
@@ -85,6 +90,55 @@
     if (typeof selected === "string") iso = selected;
   }
 
+  function file_name(file) {
+    return file.split(/[/\\]/).pop();
+  }
+
+  function packageArgs() {
+    const args = [];
+    for (const file of pkgFiles) {
+      if (selected.has(file)) args.push("--package", file);
+    }
+    return args;
+  }
+
+  async function scanPackages() {
+    pkgError = null;
+    if (!pkgFolder.trim()) {
+      pkgFiles = [];
+      selected = new Set();
+      return;
+    }
+    try {
+      pkgFiles = await invoke("list_packages", { folder: pkgFolder.trim() });
+      selected = new Set();
+    } catch (err) {
+      pkgFiles = [];
+      selected = new Set();
+      pkgError = String(err);
+    }
+  }
+
+  async function browsePkgFolder() {
+    const picked = await open({
+      title: "Folder containing .hsgf packages",
+      directory: true,
+    });
+    if (typeof picked === "string") {
+      pkgFolder = picked;
+      await scanPackages();
+    }
+  }
+
+  function togglePackage(file) {
+    if (selected.has(file)) selected.delete(file);
+    else selected.add(file);
+  }
+
+  function selectPackages(all) {
+    selected = all ? new Set(pkgFiles) : new Set();
+  }
+
   async function showPlan() {
     if (!iso || busy) return;
     busy = true;
@@ -92,7 +146,9 @@
     result = null;
     lines = [];
     try {
-      await invoke("run_hsgf", { args: ["build", iso, "--list"] });
+      const args = ["build", iso, "--list"];
+      args.push(...packageArgs());
+      await invoke("run_hsgf", { args });
     } catch (err) {
       pushLine(String(err));
     } finally {
@@ -142,6 +198,62 @@
       <button class="secondary" onclick={showPlan} disabled={busy || !iso}>Show plan</button>
       {#if busy}<span class="hint">Working…</span>{/if}
     </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Packages</h2>
+      {#if pkgFiles.length}
+        <span class="muted">{selected.size}/{pkgFiles.length} selected</span>
+      {/if}
+    </div>
+
+    <div class="field">
+      <label for="pkgFolder">Packages folder</label>
+      <div class="iso-row">
+        <input
+          id="pkgFolder"
+          type="text"
+          bind:value={pkgFolder}
+          placeholder="Folder containing .hsgf packages (optional)"
+          spellcheck="false"
+          onchange={scanPackages}
+        />
+        <button type="button" class="secondary" onclick={browsePkgFolder} disabled={busy}>
+          Browse…
+        </button>
+      </div>
+    </div>
+
+    {#if pkgError}
+      <p class="pkg-error">{pkgError}</p>
+    {:else if pkgFiles.length}
+      <ul class="pkgs">
+        {#each pkgFiles as file, i (file)}
+          <li class="pkg">
+            <input
+              id="pkg-{i}"
+              type="checkbox"
+              checked={selected.has(file)}
+              onchange={() => togglePackage(file)}
+            />
+            <label for="pkg-{i}" title={file}>{file_name(file)}</label>
+          </li>
+        {/each}
+      </ul>
+      <div class="pkg-actions">
+        <button type="button" class="ghost" onclick={() => selectPackages(true)}>Select all</button>
+        <button type="button" class="ghost" onclick={() => selectPackages(false)}>Clear</button>
+        <span class="hint">Applied to the ISO in the order shown, before the build.</span>
+      </div>
+    {:else if pkgFolder}
+      <p class="hint">No .hsgf files found in this folder.</p>
+    {:else}
+      <p class="hint">
+        Optional. Select the folder holding your .hsgf packages; each checked one is applied in
+        order before the build.
+      </p>
+    {/if}
   </section>
 
   {#if steps.length}
