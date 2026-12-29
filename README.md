@@ -10,7 +10,7 @@ Desktop and command-line tooling for building a personal Hot Shots Golf Fore! re
 - Build backend: `hsgf build` prepares the pinned PS2Recomp, SDL, raylib, and paraLLEl-GS checkouts, runs the conversion pipeline, compiles the runtime and the game, and writes a launch recipe. Steps are idempotent through input-bound markers, and `--json` streams progress for machines or UIs.
 - Desktop UI: Tauri 2 + Svelte under `ui/`; it calls the CLI rather than duplicating patch logic.
 - Patch transport: Git-compatible `git diff --binary --full-index` patches inside a ZIP `.hsgf` archive.
-- Build environment: pinned Nix flake, Linux/NixOS first. Windows and macOS are later targets.
+- Build environment: pinned Nix flake on Linux/NixOS; native Windows 10/11 with MinGW-w64 GCC. macOS is a later target.
 - Profiles: TOML (planned).
 
 ## Development
@@ -34,13 +34,24 @@ export PATH="$PWD/.venv/bin:$PATH"
 hsgf --help
 ```
 
+### Windows
+
+In PowerShell, from the repository root:
+
+```powershell
+. .\scripts\windows-env.ps1   # lists missing tools, or sets up the CLI
+hsgf --help
+```
+
+See [Requirements and Setup](docs/wiki/Requirements-and-Setup.md#windows) for the tools it needs.
+
 ## Build a personal copy
 
 ```bash
 hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" --name hsgf --jobs 4
 ```
 
-The command locates the `third_party/hsgf-decomp` checkout, extracts the disc, prepares the pinned dependencies under `work/build/<name>`, converts the code, builds the runtime and the game, and writes `run.env` plus `build-info.json`. Re-running is idempotent: up-to-date steps are skipped. Use `--list` to preview the plan, `--force <step>` to redo one step, and `--json` for machine-readable progress. To build with patches applied first:
+The command locates the `third_party/hsgf-decomp` checkout, extracts the disc, prepares the pinned dependencies under `work/build/<name>`, converts the code, builds the runtime and the game, and writes a launch file (`run.env` on Linux, `play.bat` on Windows) plus `build-info.json`. Re-running is idempotent: up-to-date steps are skipped. Use `--list` to preview the plan, `--force <step>` to redo one step, and `--json` for machine-readable progress. To build with patches applied first:
 
 ```bash
 hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" \
@@ -48,7 +59,7 @@ hsgf build "/path/to/Hot Shots Golf Fore! (USA).iso" \
   --name hsgf
 ```
 
-The first run clones SDL, raylib, and paraLLEl-GS, so it needs network access. A full build is long; keep the Nix development shell active so `git`, `cmake`, `ninja`, and the C++ toolchain are available.
+The first run clones SDL, raylib, and paraLLEl-GS, so it needs network access. A full build is long; on Linux, keep the Nix development shell active so `git`, `cmake`, `ninja`, and the C++ toolchain are available.
 
 ## User workflow
 
