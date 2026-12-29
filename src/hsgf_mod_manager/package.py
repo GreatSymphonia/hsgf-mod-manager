@@ -20,6 +20,8 @@ MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_MEMBER_BYTES = 1024 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 1000
 ALLOWED_OPERATIONS = {"replace_file", "patch_file", "add_file"}
+# Git for Windows converts line endings by default, which would change patched files.
+GIT_EXACT_BYTES = ("-c", "core.autocrlf=false", "-c", "core.safecrlf=false")
 
 
 class PackageError(ValueError):
@@ -237,7 +239,7 @@ def apply_package_to_tree(
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(patch_data)
             result = subprocess.run(
-                [git_executable, "apply", "--binary", "--check", str(destination)],
+                [git_executable, *GIT_EXACT_BYTES, "apply", "--binary", "--check", str(destination)],
                 cwd=root,
                 text=True,
                 capture_output=True,
@@ -246,7 +248,7 @@ def apply_package_to_tree(
             if result.returncode:
                 raise PackageError(f"Git patch preflight failed: {result.stderr.strip()}")
             result = subprocess.run(
-                [git_executable, "apply", "--binary", str(destination)],
+                [git_executable, *GIT_EXACT_BYTES, "apply", "--binary", str(destination)],
                 cwd=root,
                 text=True,
                 capture_output=True,

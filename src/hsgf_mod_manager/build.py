@@ -9,8 +9,11 @@ through input-bound markers under ``<workdir>/.build``.
 from __future__ import annotations
 
 import json
+import os
+import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 from collections.abc import Callable
@@ -35,6 +38,11 @@ PARALLEL_GS_REV = "e687f142dfdbe5ce43539528a45496023f74fa2d"
 
 RUNTIME_TARGETS = ("ps2_recomp", "ps2_runtime", "rlImGui", "imgui")
 REQUIRED_TOOLS = ("git", "cmake", "ninja", "cc", "c++")
+# The recipe reads GCC-style commands, so Windows needs MinGW-w64 GCC, not MSVC.
+WINDOWS_REQUIRED_TOOLS = ("git", "cmake", "ninja", "gcc", "g++")
+# The same flags as the recipe's cross build. No AVX: GCC does not align the
+# stack for it on Windows.
+WINDOWS_COMPILE_FLAGS = "-msse4.1 -mpopcnt -fno-math-errno"
 
 
 class BuildError(ValueError):
@@ -55,6 +63,7 @@ class BuildConfig:
     jobs: int = 4
     ps2recomp_source: Path | None = None
     packages: tuple[Path, ...] = ()
+    windows: bool = os.name == "nt"
 
     @property
     def recomp_dir(self) -> Path:
@@ -106,8 +115,21 @@ class BuildConfig:
         return self.workdir / "build.log"
 
     @property
+    def exe_suffix(self) -> str:
+        return ".exe" if self.windows else ""
+
+    @property
+    def recompiler(self) -> Path:
+        return self.runtime / "ps2xRecomp" / f"ps2_recomp{self.exe_suffix}"
+
+    @property
     def game(self) -> Path:
-        return self.obj / "game"
+        return self.obj / f"game{self.exe_suffix}"
+
+    @property
+    def launcher(self) -> Path:
+        """What the user starts: a batch file on Windows, a shell recipe elsewhere."""
+        return self.workdir / ("play.bat" if self.windows else "run.env")
 
 
 def _repo_root() -> Path:
@@ -143,15 +165,25 @@ def find_decomp(explicit: Path | None = None) -> Path:
     )
 
 
-def missing_tools() -> list[str]:
-    return [tool for tool in REQUIRED_TOOLS if shutil.which(tool) is None]
+def missing_tools(windows: bool = os.name == "nt") -> list[str]:
+    tools = WINDOWS_REQUIRED_TOOLS if windows else REQUIRED_TOOLS
+    return [tool for tool in tools if shutil.which(tool) is None]
 
 
 def cmake_args(cfg: BuildConfig) -> list[str]:
+    windows_args = [
+        "-DCMAKE_C_COMPILER=gcc",
+        "-DCMAKE_CXX_COMPILER=g++",
+        f"-DCMAKE_C_FLAGS={WINDOWS_COMPILE_FLAGS}",
+        f"-DCMAKE_CXX_FLAGS={WINDOWS_COMPILE_FLAGS}",
+        "-DCMAKE_EXE_LINKER_FLAGS=-static",
+        # The runtime's prebuilt FFmpeg for Windows is made for MSVC.
+        "-DPS2X_ENABLE_FFMPEG=OFF",
+    ] if cfg.windows else []
     return [
         "cmake",
-        "-S", str(cfg.ps2recomp),
-        "-B", str(cfg.runtime),
+        "-S", cfg.ps2recomp.as_posix(),
+        "-B", cfg.runtime.as_posix(),
         "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
         "-DPS2X_ENABLE_LTO=OFF",
@@ -159,11 +191,12 @@ def cmake_args(cfg: BuildConfig) -> list[str]:
         "-DPS2X_BUILD_TEST=OFF",
         "-DPS2X_BUILD_ANALYZER=OFF",
         "-DPS2X_ENABLE_SCCACHE=OFF",
-        f"-DPS2X_SDL_DIR={cfg.sdl}",
-        f"-DPS2X_PARALLEL_GS_DIR={cfg.parallel_gs}",
+        f"-DPS2X_SDL_DIR={cfg.sdl.as_posix()}",
+        f"-DPS2X_PARALLEL_GS_DIR={cfg.parallel_gs.as_posix()}",
         "-DPS2X_ENABLE_RUNTIME_LOGS=OFF",
         "-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF",
-        f"-DFETCHCONTENT_SOURCE_DIR_RAYLIB={cfg.raylib}",
+        f"-DFETCHCONTENT_SOURCE_DIR_RAYLIB={cfg.raylib.as_posix()}",
+        *windows_args,
     ]
 
 
@@ -224,19 +257,52 @@ class _Context:
     child_log: IO[Any] | None = None
 
 
+def _child_env(cfg: BuildConfig) -> dict[str, str] | None:
+    """Environment for build commands; None keeps the current one."""
+    if not cfg.windows:
+        return None
+    env = dict(os.environ)
+    # The recipe's scripts open files with Python's default encoding.
+    env["PYTHONUTF8"] = "1"
+    # Through the environment, the settings also reach submodules and CMake's own
+    # clones. Git for Windows converts line endings by default, which breaks the
+    # recipe's patches, and paraLLEl-GS has paths longer than 260 characters.
+    count = int(env.get("GIT_CONFIG_COUNT", "0"))
+    for key, value in (("core.autocrlf", "false"), ("core.longpaths", "true")):
+        env[f"GIT_CONFIG_KEY_{count}"] = key
+        env[f"GIT_CONFIG_VALUE_{count}"] = value
+        count += 1
+    env["GIT_CONFIG_COUNT"] = str(count)
+    return env
+
+
 def _spawn(cfg: BuildConfig, ctx: _Context, args: list[str]) -> None:
     line = " ".join(shlex.quote(arg) for arg in args)
     ctx.log(f"  $ {line}")
     if ctx.child_log is not None:
-        result = subprocess.run(args, stdout=ctx.child_log, stderr=subprocess.STDOUT, check=False)
+        result = subprocess.run(args, stdout=ctx.child_log, stderr=subprocess.STDOUT,
+                                env=_child_env(cfg), check=False)
     else:
-        result = subprocess.run(args, check=False)
+        result = subprocess.run(args, env=_child_env(cfg), check=False)
     if result.returncode:
         raise BuildError(f"Command failed ({result.returncode}): {line}")
 
 
+def _make_writable_and_retry(function: Callable[[str], Any], path: str, _exc: BaseException) -> None:
+    os.chmod(path, stat.S_IWRITE)
+    function(path)
+
+
 def _reset(path: Path) -> None:
-    if path.exists() or path.is_symlink():
+    """Remove a folder. A link is only unlinked, never followed."""
+    if path.is_symlink():
+        path.unlink()
+    elif path.is_junction():
+        path.rmdir()
+    elif path.exists() and os.name == "nt":
+        # Git marks its object files read-only, and Windows does not delete those.
+        shutil.rmtree(path, onexc=_make_writable_and_retry)
+    elif path.exists():
         shutil.rmtree(path, ignore_errors=True)
 
 
@@ -285,27 +351,75 @@ def run_runtime(cfg: BuildConfig, ctx: _Context) -> None:
     _spawn(cfg, ctx, ["ninja", "-C", str(cfg.runtime), f"-j{cfg.jobs}", *RUNTIME_TARGETS])
 
 
+def _forward_slashes(path: Path) -> None:
+    """make_input.py writes paths into TOML strings, where a backslash starts an escape."""
+    path.write_text(path.read_text(encoding="utf-8").replace("\\", "/"), encoding="utf-8")
+
+
+def _escape_drive_colons(path: Path) -> None:
+    """make_build.py writes ``build x.o: cc C:\\...``; Ninja needs that second colon escaped."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    path.write_text("\n".join(
+        re.sub(r"(?<= )([A-Za-z]):(?=[\\/])", r"\1$:", line) if line.startswith("build ") else line
+        for line in lines
+    ), encoding="utf-8")
+
+
 def run_convert(cfg: BuildConfig, ctx: _Context) -> None:
-    recompiler = cfg.runtime / "ps2xRecomp" / "ps2_recomp"
+    recompiler = cfg.recompiler
     if not recompiler.is_file():
         raise BuildError(f"Recompiler is missing: {recompiler}; run the runtime step first")
     _spawn(cfg, ctx, [sys.executable, str(cfg.recomp_dir / "make_input.py"),
                       str(cfg.ps2recomp), str(cfg.game_out)])
+    if cfg.windows:
+        _forward_slashes(cfg.game_out / "config.toml")
+        _forward_slashes(cfg.game_out / "game" / "config.toml")
     _spawn(cfg, ctx, [str(recompiler), str(cfg.game_out / "config.toml")])
     _spawn(cfg, ctx, [str(recompiler), str(cfg.game_out / "game" / "config.toml")])
     _spawn(cfg, ctx, [sys.executable, str(cfg.recomp_dir / "vu_convert.py"),
                       str(cfg.disc / "ZZBIN" / "SYSTEM.BIN"), str(cfg.game_out / "vu")])
 
 
+# make_build.py uses a folder from os.path.abspath as a regex replacement, where
+# a backslash starts an escape. This runs it with forward slashes instead.
+_FORWARD_SLASH_RUNNER = """
+import os, runpy, sys
+abspath = os.path.abspath
+os.path.abspath = lambda path: abspath(path).replace(os.sep, "/")
+del sys.argv[0]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
 def run_game(cfg: BuildConfig, ctx: _Context) -> None:
-    _spawn(cfg, ctx, [sys.executable, str(cfg.recomp_dir / "make_build.py"),
+    runner = ["-c", _FORWARD_SLASH_RUNNER] if cfg.windows else []
+    _spawn(cfg, ctx, [sys.executable, *runner, str(cfg.recomp_dir / "make_build.py"),
                       str(cfg.game_out / "cpp"), str(cfg.runtime), str(cfg.obj), "-O2"])
-    _spawn(cfg, ctx, ["ninja", "-C", str(cfg.obj), f"-j{cfg.jobs}", "game"])
+    if cfg.windows:
+        _escape_drive_colons(cfg.obj / "build.ninja")
+    _spawn(cfg, ctx, ["ninja", "-C", str(cfg.obj), f"-j{cfg.jobs}", cfg.game.name])
 
 
-def run_finalize(cfg: BuildConfig, ctx: _Context) -> None:
-    cfg.workdir.mkdir(parents=True, exist_ok=True)
-    recipe = f"""# Launch recipe generated by hsgf build ({cfg.name}).
+def _play_bat(cfg: BuildConfig) -> str:
+    def quoted(value: Path) -> str:
+        return str(value).replace("%", "%%")
+
+    return f"""@echo off
+rem Launch file generated by hsgf build ({cfg.name}).
+rem The game loads its IRX modules from the extracted disc folder, and
+rem HSGF_ISO is the source for sector reads.
+chcp 65001 >nul
+setlocal
+set "HSGF_ISO={quoted(cfg.iso)}"
+set "HSGF_SAVES={quoted(cfg.workdir / 'saves')}"
+if not exist "%HSGF_SAVES%" mkdir "%HSGF_SAVES%"
+cd /d "{quoted(cfg.disc)}"
+"{quoted(cfg.game)}" {GAME_SERIAL} > "{quoted(cfg.workdir / 'game.log')}" 2>&1
+"""
+
+
+def _run_env(cfg: BuildConfig) -> str:
+    return f"""# Launch recipe generated by hsgf build ({cfg.name}).
 # Run the game from the extracted disc directory: the IOP loads IRX
 # modules from that directory, and HSGF_ISO is the sector-read source.
 export HSGF_ISO="{cfg.iso}"
@@ -316,7 +430,14 @@ mkdir -p "$HSGF_SAVES"
 cd "{cfg.disc}"
 exec "{cfg.game}" {GAME_SERIAL}
 """
-    (cfg.workdir / "run.env").write_text(recipe)
+
+
+def run_finalize(cfg: BuildConfig, ctx: _Context) -> None:
+    cfg.workdir.mkdir(parents=True, exist_ok=True)
+    if cfg.windows:
+        cfg.launcher.write_text(_play_bat(cfg), encoding="utf-8", newline="\r\n")
+    else:
+        cfg.launcher.write_text(_run_env(cfg))
     info = {
         "name": cfg.name,
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -331,7 +452,7 @@ exec "{cfg.game}" {GAME_SERIAL}
         "runtime_targets": list(RUNTIME_TARGETS),
     }
     (cfg.workdir / "build-info.json").write_text(json.dumps(info, indent=2) + "\n")
-    ctx.log(f"Launch recipe written to {cfg.workdir / 'run.env'}")
+    ctx.log(f"Launch recipe written to {cfg.launcher}")
 
 
 DEFAULT_RUNNERS: dict[str, Callable[[BuildConfig, _Context], None]] = {
@@ -364,8 +485,13 @@ def run_build(
     if missing:
         raise BuildError(
             "Missing build tools: " + ", ".join(missing) +
-            ". Start the Nix development shell (nix develop) first."
+            (". See the Windows section of docs/wiki/Requirements-and-Setup.md." if cfg.windows
+             else ". Start the Nix development shell (nix develop) first.")
         )
+    if cfg.windows:
+        for path in (cfg.workdir, cfg.decomp):
+            if " " in str(path):  # common in user folders; the recipe splits commands at spaces
+                raise BuildError(f"The build needs a path without spaces: {path}")
     runners = runners or DEFAULT_RUNNERS
     ctx = _Context(log=log, child_log=child_log)
     force = force or set()

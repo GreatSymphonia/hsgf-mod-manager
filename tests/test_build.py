@@ -118,9 +118,9 @@ def test_plan_inputs_bind_isos(tmp_path: Path):
 def test_cmake_args_pins_dependencies(tmp_path: Path):
     cfg = _config(tmp_path)
     args = cmake_args(cfg)
-    assert f"-DPS2X_SDL_DIR={cfg.sdl}" in args
-    assert f"-DPS2X_PARALLEL_GS_DIR={cfg.parallel_gs}" in args
-    assert f"-DFETCHCONTENT_SOURCE_DIR_RAYLIB={cfg.raylib}" in args
+    assert f"-DPS2X_SDL_DIR={cfg.sdl.as_posix()}" in args
+    assert f"-DPS2X_PARALLEL_GS_DIR={cfg.parallel_gs.as_posix()}" in args
+    assert f"-DFETCHCONTENT_SOURCE_DIR_RAYLIB={cfg.raylib.as_posix()}" in args
     assert "-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF" in args
     assert "Ninja" in args
 
@@ -134,7 +134,8 @@ def test_find_decomp_requires_tools_dir(tmp_path: Path):
 
 def test_missing_tools_reports_gaps(monkeypatch):
     monkeypatch.setattr(buildmod.shutil, "which", lambda tool: None)
-    assert buildmod.missing_tools() == list(buildmod.REQUIRED_TOOLS)
+    assert buildmod.missing_tools(windows=False) == list(buildmod.REQUIRED_TOOLS)
+    assert buildmod.missing_tools(windows=True) == ["git", "cmake", "ninja", "gcc", "g++"]
 
 
 def test_step_status_lifecycle(tmp_path: Path):
@@ -366,7 +367,7 @@ def test_cli_build_json_emits_events(tmp_path: Path, monkeypatch):
     events = [jsonlib.loads(line) for line in result.output.splitlines() if line.strip()]
     kinds = [event["type"] for event in events]
     assert kinds == ["build-start", "step", "step", "build-done"]
-    assert events[3]["game"].endswith("game")
+    assert Path(events[3]["game"]).stem == "game"
     assert calls["config"].workdir.name == "t"
 
 

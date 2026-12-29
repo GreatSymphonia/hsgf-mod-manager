@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import shutil
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -45,6 +46,11 @@ def _fail(message: str) -> None:
 @app.callback()
 def main() -> None:
     """HSGF Mod Manager."""
+    if sys.platform == "win32":
+        # Piped output uses the ANSI code page by default; the desktop UI reads UTF-8.
+        for stream in (sys.stdout, sys.stderr):
+            if not stream.isatty() and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8")
 
 
 @app.command()
@@ -235,7 +241,7 @@ def build(
             human(f"Patched ISO ready: {chained.iso}")
         if json_out:
             build_root.mkdir(parents=True, exist_ok=True)
-            child_log = config.log_path.open("a")
+            child_log = config.log_path.open("a", encoding="utf-8")
 
             def log(message: str) -> None:
                 child_log.write(message + "\n")
@@ -267,10 +273,11 @@ def build(
         _fail(str(exc))
     if json_out:
         typer.echo(json.dumps({"type": "build-done", "name": name, "game": str(config.game),
-                               "disc": str(config.disc), "recipe": str(config.workdir / "run.env")}))
+                               "disc": str(config.disc), "recipe": str(config.launcher)}))
     human("")
     human(f"Build finished: {config.game}")
-    human(f"Launch with: {config.workdir / 'run.env'} (source it or read the command)")
+    hint = "double-click it or run it" if config.windows else "source it or read the command"
+    human(f"Launch with: {config.launcher} ({hint})")
     human(f"Full log   : {config.log_path}")
 
 

@@ -4,6 +4,9 @@ use tauri::ipc::Channel;
 use tokio::io::AsyncBufReadExt;
 use tokio::process::Command;
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 fn cli_path() -> String {
     std::env::var("HSGF_CLI").unwrap_or_else(|_| "hsgf".to_string())
 }
@@ -11,10 +14,15 @@ fn cli_path() -> String {
 #[tauri::command]
 async fn run_hsgf(args: Vec<String>, on_event: Channel<String>) -> Result<String, String> {
     let cli = cli_path();
-    let mut child = Command::new(&cli)
+    let mut command = Command::new(&cli);
+    command
         .args(&args)
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+    // Without this, Windows opens a console window for the CLI.
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    let mut child = command
         .spawn()
         .map_err(|e| format!("could not start {cli}: {e}"))?;
 
