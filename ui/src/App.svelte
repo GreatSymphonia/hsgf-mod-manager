@@ -1,5 +1,5 @@
 <script>
-  import { invoke } from "@tauri-apps/api/core";
+  import { Channel, invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
 
   let iso = $state("");
@@ -61,7 +61,7 @@
     try {
       await invoke("run_hsgf", {
         args,
-        onEvent: (line) => {
+        onEvent: new Channel((line) => {
           pushLine(line);
           let event;
           try {
@@ -70,7 +70,7 @@
             return; // not a JSON event line
           }
           if (event && event.type !== undefined) applyEvent(event);
-        },
+        }),
       });
     } catch (err) {
       pushLine(String(err));
@@ -131,8 +131,10 @@
   }
 
   function togglePackage(file) {
-    if (selected.has(file)) selected.delete(file);
-    else selected.add(file);
+    // Svelte does not track changes inside a Set, so replace it.
+    const next = new Set(selected);
+    if (!next.delete(file)) next.add(file);
+    selected = next;
   }
 
   function selectPackages(all) {
@@ -148,7 +150,7 @@
     try {
       const args = ["build", iso, "--list"];
       args.push(...packageArgs());
-      await invoke("run_hsgf", { args });
+      await invoke("run_hsgf", { args, onEvent: new Channel(pushLine) });
     } catch (err) {
       pushLine(String(err));
     } finally {

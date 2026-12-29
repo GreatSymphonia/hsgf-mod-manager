@@ -17,6 +17,8 @@ async fn run_hsgf(args: Vec<String>, on_event: Channel<String>) -> Result<String
     let mut command = Command::new(&cli);
     command
         .args(&args)
+        // Otherwise Python on Windows writes paths in the system's code page, not UTF-8.
+        .env("PYTHONUTF8", "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Without this, Windows opens a console window for the CLI.
