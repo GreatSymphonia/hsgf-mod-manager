@@ -513,6 +513,7 @@ def apply_to_tree(
     infos: Sequence[PackageInfo], root: Path, disc: Disc, *, git_executable: str = "git"
 ) -> None:
     """Check every guard on the unchanged tree, then apply version 1 and version 2 packages."""
+    root = root.resolve()  # the temporary folder can be a link or a short Windows name
     check_packages(infos, disc)
     operations = [(info, operation) for info in infos if info.version == 2 for operation in info.operations]
     originals: dict[str, bytes] = {}
